@@ -51,4 +51,127 @@ async function protectAuthFile(authPath, vaultPath, safeStorage) {
   await rm(authPath);
 }
 
-module.exports = {prepareAuthFile, protectAuthFile};
+async function listProviderCredentialIDs(authPath) {
+  let credentials;
+  try {
+    credentials = JSON.parse(await readFile(authPath, 'utf8'));
+  } catch (error) {
+    if (error.code === 'ENOENT') return [];
+    if (error instanceof SyntaxError) {
+      throw new Error('The saved provider credential file is not valid JSON.');
+    }
+    throw error;
+  }
+  if (!credentials || typeof credentials !== 'object' || Array.isArray(credentials)) {
+    throw new Error('The saved provider credential file has an invalid format.');
+  }
+  return Object.keys(credentials);
+}
+
+async function saveProviderApiKey(authPath, providerID, key) {
+  if (typeof providerID !== 'string' || !/^[A-Za-z0-9._-]{1,128}$/.test(providerID) ||
+      ['__proto__', 'constructor', 'prototype'].includes(providerID)) {
+    throw new Error('Choose a valid provider.');
+  }
+  if (typeof key !== 'string' || !key.trim() || key.length > 16384) {
+    throw new Error('Enter an API key no longer than 16,384 characters.');
+  }
+
+  let credentials = {};
+  try {
+    credentials = JSON.parse(await readFile(authPath, 'utf8'));
+    if (!credentials || typeof credentials !== 'object' || Array.isArray(credentials)) {
+      throw new Error('The saved provider credential file has an invalid format.');
+    }
+  } catch (error) {
+    if (error.code !== 'ENOENT') {
+      if (error instanceof SyntaxError) {
+        throw new Error('The saved provider credential file is not valid JSON.');
+      }
+      throw error;
+    }
+  }
+
+  credentials[providerID] = {type: 'api', key};
+  await writeAtomically(authPath, JSON.stringify(credentials, null, 2));
+}
+
+async function readEncryptedJson(filename, safeStorage) {
+  requireEncryption(safeStorage);
+  if (!(await exists(filename))) return null;
+  try {
+    return JSON.parse(safeStorage.decryptString(await readFile(filename)));
+  } catch {
+    throw new Error('The saved encrypted settings could not be read.');
+  }
+}
+
+async function writeEncryptedJson(filename, value, safeStorage) {
+  requireEncryption(safeStorage);
+  await writeAtomically(filename, safeStorage.encryptString(JSON.stringify(value)));
+}
+
+async function clearEncryptedJson(filename) {
+  await rm(filename, {force: true});
+}
+
+function normalizeBedrockCredentials(input) {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) {
+    throw new Error('Enter valid Amazon Bedrock settings.');
+  }
+  const fields = ['accessKeyId', 'secretAccessKey', 'sessionToken', 'region', 'profile'];
+  for (const field of fields) {
+    if (input[field] !== undefined && typeof input[field] !== 'string') {
+      throw new Error('Amazon Bedrock settings must be text values.');
+    }
+  }
+
+  const accessKeyId = input.accessKeyId?.trim() || '';
+  const secretAccessKey = input.secretAccessKey || '';
+  const sessionToken = input.sessionToken?.trim() || '';
+  const profile = input.profile?.trim() || '';
+  const region = input.region?.trim() || 'us-east-1';
+  const hasAccessKey = Boolean(accessKeyId);
+  const hasSecretKey = Boolean(secretAccessKey);
+
+  if (hasAccessKey !== hasSecretKey) {
+    throw new Error('Enter both the AWS access key ID and secret access key.');
+  }
+  if (!hasAccessKey && !profile) {
+    throw new Error('Enter AWS access keys or an AWS profile name.');
+  }
+  if (profile && hasAccessKey) {
+    throw new Error('Use either a named AWS profile or access keys, not both.');
+  }
+  if (sessionToken && !hasAccessKey) {
+    throw new Error('An AWS session token requires access keys.');
+  }
+  if (accessKeyId.length > 2048 || secretAccessKey.length > 8192 ||
+      sessionToken.length > 16384 || profile.length > 128 ||
+      !/^[A-Za-z0-9-]{2,64}$/.test(region)) {
+    throw new Error('One or more Amazon Bedrock settings are invalid or too long.');
+  }
+
+  const environment = {
+    AWS_REGION: region,
+    AWS_DEFAULT_REGION: region
+  };
+  if (hasAccessKey) {
+    environment.AWS_ACCESS_KEY_ID = accessKeyId;
+    environment.AWS_SECRET_ACCESS_KEY = secretAccessKey;
+  }
+  if (sessionToken) environment.AWS_SESSION_TOKEN = sessionToken;
+  if (profile) environment.AWS_PROFILE = profile;
+  return environment;
+}
+
+module.exports = {
+  clearEncryptedJson,
+  listProviderCredentialIDs,
+  normalizeBedrockCredentials,
+  prepareAuthFile,
+  protectAuthFile,
+  readEncryptedJson,
+  saveProviderApiKey,
+  writeEncryptedJson
+};

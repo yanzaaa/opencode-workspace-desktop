@@ -37,14 +37,17 @@
       <nav id="history-list" class="history-list" aria-label="Imported conversations"></nav>
       <div class="sidebar-bottom">
         <p>Provider keys and chat history stay on this device.</p>
-        <button id="open-advanced" class="advanced-button" type="button">Manage providers &amp; MCPs</button>
-        <button id="open-config" class="advanced-button" type="button">Open skills &amp; plugin settings</button>
+        <button id="sidebar-settings" class="advanced-button" type="button">Settings</button>
       </div>
     </aside>
 
     <main class="chat-main">
       <header class="topbar">
         <button id="mobile-sidebar-toggle" class="icon-button mobile-sidebar-toggle" type="button" aria-label="Open chat list" title="Open chat list">☰</button>
+        <nav class="view-tabs" role="tablist" aria-label="Workspace views">
+          <button id="tab-chat" class="view-tab" type="button" role="tab" aria-selected="true" aria-controls="timeline">Chat</button>
+          <button id="tab-settings" class="view-tab" type="button" role="tab" aria-selected="false" aria-controls="settings-view">Settings</button>
+        </nav>
         <div class="active-title">
           <span class="connection-dot" aria-hidden="true"></span>
           <span id="active-title">New chat</span>
@@ -61,12 +64,84 @@
 
       <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
       <section id="permission-list" class="permission-list" aria-label="Permission requests" aria-live="polite"></section>
-      <section id="timeline" class="timeline" aria-label="Conversation" aria-live="polite">
+      <section id="settings-view" class="settings-view" role="tabpanel" aria-labelledby="settings-title" hidden>
+        <div class="settings-content">
+          <div class="settings-page-header">
+            <h1 id="settings-title">Settings</h1>
+            <p>The desktop and phone view share this Orbit install, its connected providers, and chat history—no second model sign-in needed. Phone access runs through this PC while Orbit is open; this is not cloud sync.</p>
+          </div>
+          <div id="settings-notice" class="settings-notice" role="status" aria-live="polite" hidden></div>
+
+          <section class="settings-section" aria-labelledby="provider-settings-title">
+            <div class="settings-copy">
+              <h2 id="provider-settings-title">Model providers</h2>
+              <p>Save an API key for a supported provider. Orbit stores it in the local OpenCode credential file, protects it with Windows credential encryption when Orbit closes, then restarts to apply it.</p>
+              <p>OAuth sign-in and subscription-based providers can be connected in OpenCode’s provider manager.</p>
+            </div>
+            <div class="settings-controls">
+              <div id="provider-status" class="provider-status" aria-live="polite">Loading providers…</div>
+              <form id="provider-key-form" class="settings-form">
+                <label for="provider-select">Provider</label>
+                <select id="provider-select" required disabled>
+                  <option value="">Loading providers…</option>
+                </select>
+                <label for="provider-api-key">API key</label>
+                <input id="provider-api-key" type="password" autocomplete="new-password" spellcheck="false" maxlength="16384" placeholder="Paste a provider API key" required>
+                <button class="settings-primary" type="submit">Save key and restart</button>
+                <p class="settings-footnote">The key is never shown again. Do not paste a key into chat.</p>
+              </form>
+            </div>
+          </section>
+
+          <section class="settings-section" aria-labelledby="bedrock-settings-title">
+            <div class="settings-copy">
+              <h2 id="bedrock-settings-title">Amazon Bedrock</h2>
+              <p>Use an AWS profile or static AWS access key pair. Orbit encrypts these settings with Windows credential protection and passes them only to its OpenCode process.</p>
+              <p>Bedrock access, model availability, region, and AWS billing are controlled by your AWS account.</p>
+            </div>
+            <div class="settings-controls">
+              <div id="bedrock-status" class="settings-status" role="status">Loading Bedrock settings…</div>
+              <form id="bedrock-form" class="settings-form">
+                <label for="bedrock-profile">AWS profile (optional)</label>
+                <input id="bedrock-profile" autocomplete="off" spellcheck="false" maxlength="128" placeholder="e.g. work">
+                <div class="settings-or">Or use access keys</div>
+                <label for="bedrock-access-key">AWS access key ID</label>
+                <input id="bedrock-access-key" type="password" autocomplete="new-password" spellcheck="false" maxlength="2048">
+                <label for="bedrock-secret-key">AWS secret access key</label>
+                <input id="bedrock-secret-key" type="password" autocomplete="new-password" spellcheck="false" maxlength="8192">
+                <label for="bedrock-session-token">AWS session token (optional)</label>
+                <input id="bedrock-session-token" type="password" autocomplete="new-password" spellcheck="false" maxlength="16384">
+                <label for="bedrock-region">AWS region</label>
+                <input id="bedrock-region" autocomplete="off" spellcheck="false" maxlength="64" value="us-east-1" required>
+                <div class="settings-actions">
+                  <button class="settings-primary" type="submit">Save Bedrock settings and restart</button>
+                  <button id="clear-bedrock-settings" class="settings-secondary" type="button" disabled>Remove saved Bedrock settings</button>
+                </div>
+                <p class="settings-footnote">Use either a profile or the complete access-key pair. A Bedrock bearer token can be added under Model providers as an API key.</p>
+              </form>
+            </div>
+          </section>
+
+          <section class="settings-section" aria-labelledby="tools-settings-title">
+            <div class="settings-copy">
+              <h2 id="tools-settings-title">MCP servers, browser, and desktop</h2>
+              <p>Configure optional MCP servers, skills, and plugins in OpenCode. Browser and Windows desktop-control servers are not bundled with Orbit; install and review each server before enabling it.</p>
+              <p>Desktop-control tools can act as your signed-in Windows user. They are not sandboxed. Keep OpenCode’s per-action permission prompts enabled.</p>
+            </div>
+            <div class="settings-controls settings-actions">
+              <button id="settings-open-advanced" class="settings-secondary" type="button">Open provider and MCP manager</button>
+              <button id="settings-open-config" class="settings-secondary" type="button">Open skills and plugin settings</button>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section id="timeline" class="timeline" role="tabpanel" aria-label="Conversation" aria-live="polite">
         <div id="empty-state" class="empty-state">
           <div class="empty-symbol" aria-hidden="true">↳</div>
           <h1>What are we working on?</h1>
           <p>Choose a model, then describe the task. OpenCode will ask before actions that need permission. Start in Orbit’s private workspace, or open a project from the app menu.</p>
-          <button id="empty-provider-button" class="quiet-action" type="button">Connect a model</button>
+          <button id="empty-provider-button" class="quiet-action" type="button">Open Settings</button>
         </div>
       </section>
 

@@ -9,7 +9,16 @@ const path = require('node:path');
 const treeKill = require('tree-kill');
 const {isAllowedNavigation, isExpectedServerAuth} = require('./server-security.cjs');
 const {getOpenCodeBinary, getOpenCodeEnvironment} = require('./opencode-runtime.cjs');
-const {prepareAuthFile, protectAuthFile} = require('./credential-vault.cjs');
+const {
+  clearEncryptedJson,
+  listProviderCredentialIDs,
+  normalizeBedrockCredentials,
+  prepareAuthFile,
+  protectAuthFile,
+  readEncryptedJson,
+  saveProviderApiKey,
+  writeEncryptedJson
+} = require('./credential-vault.cjs');
 const {createOpenCodeApi} = require('./opencode-api.cjs');
 const {parseConversationExport} = require('./conversation-import.cjs');
 
@@ -28,6 +37,7 @@ let mobileChatServer;
 let mobileChatOrigin;
 let authFilePath;
 let authVaultPath;
+let bedrockCredentialVaultPath;
 let credentialsPrepared = false;
 const phoneAddressArgument = process.argv.find(argument => argument.startsWith('--phone-address='));
 const phoneBindAddress = phoneAddressArgument?.slice('--phone-address='.length);
@@ -198,8 +208,11 @@ async function startServer(projectPath) {
   ].map(directory => mkdir(directory, {recursive: true})));
   authFilePath = path.join(userData, 'data', 'opencode', 'auth.json');
   authVaultPath = path.join(userData, 'credentials', 'opencode-auth.dpapi');
+  bedrockCredentialVaultPath = path.join(userData, 'credentials', 'bedrock.dpapi');
   await prepareAuthFile(authFilePath, authVaultPath, safeStorage);
   credentialsPrepared = true;
+  const bedrockCredentials = await readEncryptedJson(bedrockCredentialVaultPath, safeStorage);
+  const providerEnvironment = bedrockCredentials || {};
   serverProcess = spawn(executable, [
     'serve',
     '--hostname',
@@ -208,7 +221,7 @@ async function startServer(projectPath) {
     '0'
   ], {
     cwd: projectPath,
-    env: getOpenCodeEnvironment(userData, serverPassword),
+    env: getOpenCodeEnvironment(userData, serverPassword, process.env, providerEnvironment),
     stdio: ['ignore', 'pipe', 'pipe'],
     windowsHide: true
   });
@@ -293,6 +306,10 @@ function registerChatIpc() {
     return action(...args);
   });
   handle('chat:list-models', () => chatApi.listModels());
+  handle('chat:get-settings-summary', () => getSettingsSummary());
+  handle('chat:save-provider-key', (providerID, key) => saveProviderKey(providerID, key));
+  handle('chat:save-bedrock-settings', input => saveBedrockSettings(input));
+  handle('chat:clear-bedrock-settings', () => clearBedrockSettings());
   handle('chat:list-imported-history', () => listImportedHistory());
   handle('chat:get-imported-conversation', id => getImportedConversation(id));
   handle('chat:import-history', (source, sourceName) => importConversationExport(source, sourceName));
@@ -323,6 +340,58 @@ function configureMicrophonePermission() {
       !details.mediaTypes.includes('video');
     callback(Boolean(mainWindow && webContents === mainWindow.webContents && audioOnly));
   });
+}
+
+async function getSettingsSummary() {
+  const [providerStatus, bedrockCredentials, savedProviderIDs] = await Promise.all([
+    chatApi.listProviders(),
+    readEncryptedJson(bedrockCredentialVaultPath, safeStorage),
+    listProviderCredentialIDs(authFilePath)
+  ]);
+  const availableProviderIDs = new Set(providerStatus.providers.map(provider => provider.id));
+  const connectedProviderIDs = savedProviderIDs.filter(id => availableProviderIDs.has(id));
+  const bedrockProvider = providerStatus.providers.find(provider =>
+    provider.id === 'amazon-bedrock' || /amazon bedrock/i.test(provider.name));
+  if (bedrockCredentials && bedrockProvider && !connectedProviderIDs.includes(bedrockProvider.id)) {
+    connectedProviderIDs.push(bedrockProvider.id);
+  }
+  return {
+    providers: providerStatus.providers,
+    connectedProviderIDs,
+    bedrock: {
+      configured: Boolean(bedrockCredentials),
+      region: bedrockCredentials?.AWS_REGION || '',
+      profile: bedrockCredentials?.AWS_PROFILE || ''
+    }
+  };
+}
+
+function scheduleCredentialRestart() {
+  setTimeout(() => {
+    app.relaunch();
+    app.quit();
+  }, 300);
+  return {restartScheduled: true};
+}
+
+async function saveProviderKey(providerID, key) {
+  const {providers} = await chatApi.listProviders();
+  if (!providers.some(provider => provider.id === providerID)) {
+    throw new Error('Choose a provider from the supported provider list.');
+  }
+  await saveProviderApiKey(authFilePath, providerID, key);
+  return scheduleCredentialRestart();
+}
+
+async function saveBedrockSettings(input) {
+  const credentials = normalizeBedrockCredentials(input);
+  await writeEncryptedJson(bedrockCredentialVaultPath, credentials, safeStorage);
+  return scheduleCredentialRestart();
+}
+
+async function clearBedrockSettings() {
+  await clearEncryptedJson(bedrockCredentialVaultPath);
+  return scheduleCredentialRestart();
 }
 
 async function startMobileChatServer() {

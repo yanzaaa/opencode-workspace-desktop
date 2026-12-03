@@ -52,6 +52,26 @@ test('does not expose the unconfigured model catalog when no provider is connect
   assert.deepEqual(await api.listModels(), []);
 });
 
+test('lists all catalog providers but marks only configured providers as connected', async () => {
+  const {api} = makeApi(url => url.pathname === '/api/provider'
+    ? jsonResponse({
+      all: [
+        {id: 'openai', name: 'OpenAI'},
+        {id: 'amazon-bedrock', name: 'Amazon Bedrock'}
+      ],
+      connected: ['amazon-bedrock']
+    })
+    : jsonResponse({data: []}));
+
+  assert.deepEqual(await api.listProviders(), {
+    providers: [
+      {id: 'openai', name: 'OpenAI'},
+      {id: 'amazon-bedrock', name: 'Amazon Bedrock'}
+    ],
+    connectedProviderIDs: ['amazon-bedrock']
+  });
+});
+
 test('creates a project-scoped session and sends inline supported files', async () => {
   const {api, calls} = makeApi((url, options) => {
     if (url.pathname === '/api/session' && options.method === 'POST') {

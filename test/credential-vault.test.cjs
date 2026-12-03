@@ -3,7 +3,16 @@ const assert = require('node:assert/strict');
 const {mkdtemp, mkdir, readFile, rm, writeFile} = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
-const {prepareAuthFile, protectAuthFile} = require('../credential-vault.cjs');
+const {
+  clearEncryptedJson,
+  listProviderCredentialIDs,
+  normalizeBedrockCredentials,
+  prepareAuthFile,
+  protectAuthFile,
+  readEncryptedJson,
+  saveProviderApiKey,
+  writeEncryptedJson
+} = require('../credential-vault.cjs');
 
 function fakeSafeStorage() {
   return {
@@ -45,4 +54,93 @@ test('fails closed when Windows credential encryption is unavailable', async () 
   } finally {
     await rm(root, {recursive: true, force: true});
   }
+});
+
+test('stores provider API keys without replacing credentials for other providers', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'opencode-vault-'));
+  const authPath = path.join(root, 'data', 'opencode', 'auth.json');
+  try {
+    await mkdir(path.dirname(authPath), {recursive: true});
+    await writeFile(authPath, JSON.stringify({
+      openai: {type: 'oauth', access: 'existing-token'},
+      anthropic: {type: 'api', key: 'older-key'}
+    }));
+
+    await saveProviderApiKey(authPath, 'anthropic', 'replacement-key');
+
+    assert.deepEqual(JSON.parse(await readFile(authPath, 'utf8')), {
+      openai: {type: 'oauth', access: 'existing-token'},
+      anthropic: {type: 'api', key: 'replacement-key'}
+    });
+    await assert.rejects(saveProviderApiKey(authPath, '../invalid', 'key'), /valid provider/);
+    await assert.rejects(saveProviderApiKey(authPath, 'openai', '  '), /Enter an API key/);
+  } finally {
+    await rm(root, {recursive: true, force: true});
+  }
+});
+
+test('lists configured provider IDs without exposing their credentials', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'opencode-vault-'));
+  const authPath = path.join(root, 'auth.json');
+  try {
+    await writeFile(authPath, JSON.stringify({
+      anthropic: {type: 'api', key: 'secret-value'},
+      openai: {type: 'oauth', access: 'oauth-secret'}
+    }));
+
+    assert.deepEqual(await listProviderCredentialIDs(authPath), ['anthropic', 'openai']);
+    assert.deepEqual(await listProviderCredentialIDs(path.join(root, 'missing.json')), []);
+    await writeFile(authPath, 'not json');
+    await assert.rejects(listProviderCredentialIDs(authPath), /not valid JSON/);
+  } finally {
+    await rm(root, {recursive: true, force: true});
+  }
+});
+
+test('encrypts Bedrock settings and supports clearing them', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'opencode-vault-'));
+  const vaultPath = path.join(root, 'credentials', 'bedrock.dpapi');
+  const safeStorage = fakeSafeStorage();
+  const settings = {accessKeyId: 'example-id', secretAccessKey: 'example-secret', region: 'us-west-2'};
+  try {
+    await writeEncryptedJson(vaultPath, settings, safeStorage);
+    assert.equal((await readFile(vaultPath, 'utf8')).startsWith('encrypted:'), true);
+    assert.deepEqual(await readEncryptedJson(vaultPath, safeStorage), settings);
+    await clearEncryptedJson(vaultPath);
+    assert.equal(await readEncryptedJson(vaultPath, safeStorage), null);
+  } finally {
+    await rm(root, {recursive: true, force: true});
+  }
+});
+
+test('validates Bedrock credential pairs and supports either keys or a profile', () => {
+  assert.deepEqual(normalizeBedrockCredentials({
+    accessKeyId: 'example-id',
+    secretAccessKey: 'example-secret',
+    sessionToken: 'example-session',
+    region: 'us-west-2'
+  }), {
+    AWS_REGION: 'us-west-2',
+    AWS_DEFAULT_REGION: 'us-west-2',
+    AWS_ACCESS_KEY_ID: 'example-id',
+    AWS_SECRET_ACCESS_KEY: 'example-secret',
+    AWS_SESSION_TOKEN: 'example-session'
+  });
+  assert.deepEqual(normalizeBedrockCredentials({
+    profile: 'work',
+    region: 'us-east-1'
+  }), {
+    AWS_REGION: 'us-east-1',
+    AWS_DEFAULT_REGION: 'us-east-1',
+    AWS_PROFILE: 'work'
+  });
+  assert.throws(() => normalizeBedrockCredentials({
+    accessKeyId: 'example-id',
+    secretAccessKey: ''
+  }), /both the AWS access key ID and secret access key/);
+  assert.throws(() => normalizeBedrockCredentials({
+    profile: 'work',
+    accessKeyId: 'example-id',
+    secretAccessKey: 'example-secret'
+  }), /either a named AWS profile or access keys/);
 });

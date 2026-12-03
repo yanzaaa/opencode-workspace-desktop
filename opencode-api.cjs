@@ -72,12 +72,33 @@ function createOpenCodeApi({getOrigin, getPassword, projectPath, fetchImpl = fet
   }
 
   return {
+    async listProviders() {
+      const result = await request('/api/provider');
+      const payload = result?.data && !Array.isArray(result.data) ? result.data : result;
+      const source = Array.isArray(payload?.all) ? payload.all
+        : Array.isArray(payload?.data) ? payload.data
+          : Array.isArray(payload) ? payload : [];
+      const providers = source
+        .filter(provider => typeof provider?.id === 'string' && provider.id.length > 0)
+        .map(provider => ({
+          id: provider.id,
+          name: provider.name || provider.id
+        }));
+      const connected = Array.isArray(payload?.connected)
+        ? payload.connected.filter(id => typeof id === 'string')
+        : source.filter(provider => provider.connected).map(provider => provider.id);
+      return {providers, connectedProviderIDs: connected};
+    },
+
     async listModels() {
       const [models, providers] = await Promise.all([
         request('/api/model'),
-        request('/api/provider')
+        this.listProviders()
       ]);
-      const providerIds = new Set((providers?.data || []).map(provider => provider.id));
+      const providerIds = new Set(providers.connectedProviderIDs.length
+        ? providers.connectedProviderIDs
+        : providers.providers.map(provider => provider.id));
+      const providerNames = new Map(providers.providers.map(provider => [provider.id, provider.name]));
       return (models?.data || [])
         .filter(model => model.type === 'chat' && model.providerID &&
           providerIds.has(model.providerID) &&
@@ -86,9 +107,7 @@ function createOpenCodeApi({getOrigin, getPassword, projectPath, fetchImpl = fet
           id: model.id || model.modelID,
           providerID: model.providerID,
           name: model.name || model.modelID || model.id,
-          providerName: providerIds.has(model.providerID)
-            ? (providers.data.find(provider => provider.id === model.providerID)?.name || model.providerID)
-            : model.providerID,
+          providerName: providerNames.get(model.providerID) || model.providerID,
           variants: model.variants || {}
         }))
         .filter(model => typeof model.id === 'string' && model.id.length > 0);

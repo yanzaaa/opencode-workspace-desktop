@@ -117,6 +117,10 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .advanced-button + .advanced-button { margin-top: 6px; }
 
 .chat-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.app-shell[data-view="settings"] .timeline,
+.app-shell[data-view="settings"] .composer-wrap,
+.app-shell[data-view="settings"] #notice,
+.app-shell[data-view="settings"] #permission-list { display: none; }
 .topbar {
   display: flex;
   align-items: center;
@@ -127,10 +131,16 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   border-bottom: 1px solid var(--line);
   background: #101920;
 }
+.view-tabs { display: flex; flex: none; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 7px; background: #0c1319; }
+.view-tab { min-height: 30px; padding: 5px 11px; border: 0; border-radius: 5px; color: var(--muted); background: transparent; font-size: 11px; }
+.view-tab:hover { color: var(--soft); background: #17242d; }
+.view-tab[aria-selected="true"] { color: #e2f2eb; background: #20352f; }
+.view-tab:focus-visible { outline-offset: 1px; }
 .active-title { display: flex; align-items: center; gap: 9px; min-width: 0; font-size: 13px; font-weight: 600; }
 .active-title span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .connection-dot { width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--accent); }
 .model-controls { display: flex; align-items: center; gap: 8px; }
+.model-controls[hidden] { display: none; }
 .model-controls label { color: var(--muted); font-size: 11px; }
 .model-controls input {
   width: 142px;
@@ -174,6 +184,47 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 }
 .notice[data-kind="error"] { border-color: #73433e; color: #ffd1c9; background: #2a1b1b; }
 .permission-list { width: min(840px, calc(100% - 40px)); margin: 12px auto 0; }
+.settings-view { flex: 1; min-height: 0; overflow: auto; padding: 27px 28px 42px; }
+.settings-view[hidden] { display: none; }
+.settings-content { width: min(940px, 100%); margin: 0 auto; }
+.settings-page-header { padding: 2px 0 22px; }
+.settings-page-header h1 { margin: 0 0 8px; color: #edf4f6; font-size: 23px; font-weight: 620; letter-spacing: -.025em; }
+.settings-page-header p, .settings-copy p { max-width: 62ch; margin: 0; color: #a9bac1; font-size: 12px; line-height: 1.65; }
+.settings-section { display: grid; grid-template-columns: minmax(0, .82fr) minmax(0, 1fr); gap: 36px; padding: 23px 0 26px; border-top: 1px solid var(--line); }
+.settings-copy h2 { margin: 0 0 8px; color: #dce8eb; font-size: 15px; font-weight: 650; }
+.settings-copy p + p { margin-top: 9px; }
+.settings-controls { min-width: 0; }
+.provider-status, .settings-status { min-height: 34px; margin-bottom: 12px; color: #c4d2d7; font-size: 11px; line-height: 1.5; }
+.settings-form { display: grid; gap: 7px; }
+.settings-form label { margin-top: 5px; color: #b8c8cd; font-size: 11px; font-weight: 600; }
+.settings-form input, .settings-form select {
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 10px;
+  border: 1px solid #354953;
+  border-radius: 5px;
+  color: #e2eaed;
+  background: #0c1319;
+  font-size: 12px;
+}
+.settings-form input::placeholder { color: #91a5ad; }
+.settings-primary, .settings-secondary {
+  min-height: 36px;
+  padding: 7px 11px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 650;
+}
+.settings-primary { color: var(--accent-ink); background: var(--accent); }
+.settings-primary:hover:not(:disabled) { background: #c2f0df; }
+.settings-secondary { border-color: #354953; color: #c4d2d7; background: #17242d; }
+.settings-secondary:hover:not(:disabled) { border-color: #587568; color: #e0f2e9; }
+.settings-footnote { margin: 2px 0 0; color: #91a4ac; font-size: 10px; line-height: 1.5; }
+.settings-or { margin: 8px 0 2px; color: #91a4ac; font-size: 10px; }
+.settings-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.settings-notice { margin: 0 0 17px; padding: 9px 11px; border: 1px solid #395249; border-radius: 5px; color: #cae7dc; background: #162822; font-size: 11px; line-height: 1.5; }
+.settings-notice[data-kind="error"] { border-color: #73433e; color: #ffd1c9; background: #2a1b1b; }
 .permission-item { padding: 12px 14px; border: 1px solid #775f3d; border-radius: 7px; background: #2b261b; }
 .permission-item + .permission-item { margin-top: 8px; }
 .permission-title { margin: 0; color: #ffe0aa; font-size: 13px; font-weight: 650; }
@@ -262,6 +313,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   .topbar { padding: 0 16px; }
   .model-controls input { width: 110px; }
   .model-controls select { max-width: 170px; }
+  .settings-view { padding: 22px 18px 34px; }
+  .settings-section { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .timeline { padding-right: 16px; padding-left: 16px; }
   .composer-wrap { width: calc(100% - 32px); }
   .file-note { display: none; }
@@ -302,7 +355,12 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
     gap: 8px;
     padding: 8px 12px 10px;
   }
+  .view-tabs { order: 2; }
+  .view-tab { min-height: 40px; padding: 8px 13px; }
+  html[data-mobile="true"] #tab-settings { display: none; }
   .active-title { flex: 1; font-size: 14px; }
+  .active-title { order: 3; }
+  .mobile-sidebar-toggle { order: 1; }
   .model-controls { width: 100%; gap: 6px; }
   .model-controls label { display: none; }
   .model-controls input { flex: 1; min-width: 0; width: auto; height: 44px; }
@@ -326,6 +384,10 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   .message-export button { min-height: 44px; padding: 8px 10px; }
   .file-note { display: none; }
   .history-list { max-height: 25vh; }
+  .settings-view { padding: 18px 14px 30px; }
+  .settings-page-header h1 { font-size: 21px; }
+  .settings-section { padding: 19px 0 22px; }
+  .settings-actions > button { width: 100%; min-height: 44px; }
   .safety-note { text-align: left; line-height: 1.45; }
   .attachment-list { max-height: 150px; }
 }

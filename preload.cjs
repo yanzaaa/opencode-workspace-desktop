@@ -2,6 +2,12 @@ const {contextBridge, ipcRenderer} = require('electron');
 
 contextBridge.exposeInMainWorld('desktopChat', {
   listModels: () => ipcRenderer.invoke('chat:list-models'),
+  getSettingsSummary: () => ipcRenderer.invoke('chat:get-settings-summary'),
+  saveProviderKey: (providerID, key) =>
+    ipcRenderer.invoke('chat:save-provider-key', providerID, key),
+  saveBedrockSettings: settings =>
+    ipcRenderer.invoke('chat:save-bedrock-settings', settings),
+  clearBedrockSettings: () => ipcRenderer.invoke('chat:clear-bedrock-settings'),
   listImportedHistory: () => ipcRenderer.invoke('chat:list-imported-history'),
   getImportedConversation: id => ipcRenderer.invoke('chat:get-imported-conversation', id),
   importHistory: (source, sourceName) => ipcRenderer.invoke('chat:import-history', source, sourceName),

@@ -31,3 +31,30 @@ test('isolates OpenCode configuration and does not inherit ambient provider secr
   assert.equal('ANTHROPIC_API_KEY' in environment, false);
   assert.equal('AWS_SECRET_ACCESS_KEY' in environment, false);
 });
+
+test('passes only explicit Bedrock credentials to the OpenCode process', () => {
+  const environment = getOpenCodeEnvironment(
+    'C:\\Users\\test\\AppData\\OpenCode',
+    'session-password',
+    {
+      PATH: 'C:\\Windows\\System32',
+      AWS_ACCESS_KEY_ID: 'ambient-id',
+      AWS_SECRET_ACCESS_KEY: 'ambient-secret',
+      AWS_REGION: 'ambient-region'
+    },
+    {
+      AWS_ACCESS_KEY_ID: 'configured-id',
+      AWS_SECRET_ACCESS_KEY: 'configured-secret',
+      AWS_SESSION_TOKEN: 'configured-session',
+      AWS_REGION: 'us-west-2',
+      AWS_PROFILE: ''
+    }
+  );
+
+  assert.equal(environment.AWS_ACCESS_KEY_ID, 'configured-id');
+  assert.equal(environment.AWS_SECRET_ACCESS_KEY, 'configured-secret');
+  assert.equal(environment.AWS_SESSION_TOKEN, 'configured-session');
+  assert.equal(environment.AWS_REGION, 'us-west-2');
+  assert.equal(environment.AWS_DEFAULT_REGION, undefined);
+  assert.equal(environment.AWS_PROFILE, undefined);
+});

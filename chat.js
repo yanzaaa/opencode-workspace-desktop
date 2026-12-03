@@ -15,6 +15,11 @@ const notice = document.getElementById('notice');
 const permissionList = document.getElementById('permission-list');
 const outputFormat = document.getElementById('output-format');
 const chatApi = window.desktopChat || window.mobileChat;
+const settingsView = document.getElementById('settings-view');
+const settingsNotice = document.getElementById('settings-notice');
+const providerSelect = document.getElementById('provider-select');
+const providerStatus = document.getElementById('provider-status');
+const bedrockStatus = document.getElementById('bedrock-status');
 const MAX_FILE_BYTES = 20 * 1024 * 1024;
 const allowedTextTypes = new Set([
   'text/plain', 'text/markdown', 'text/csv', 'text/json', 'application/json',
@@ -54,9 +59,15 @@ sessionList.addEventListener('click', event => {
 document.getElementById('refresh-chats').addEventListener('click', refreshSessions);
 document.getElementById('import-history').addEventListener('click', () => historyFileInput.click());
 document.getElementById('refresh-models').addEventListener('click', refreshModels);
-document.getElementById('open-advanced').addEventListener('click', openAdvanced);
-document.getElementById('open-config').addEventListener('click', openConfig);
-document.getElementById('empty-provider-button').addEventListener('click', openAdvanced);
+document.getElementById('tab-chat').addEventListener('click', () => setActiveView('chat'));
+document.getElementById('tab-settings').addEventListener('click', () => setActiveView('settings'));
+document.getElementById('sidebar-settings').addEventListener('click', () => setActiveView('settings'));
+document.getElementById('settings-open-advanced').addEventListener('click', openAdvanced);
+document.getElementById('settings-open-config').addEventListener('click', openConfig);
+document.getElementById('empty-provider-button').addEventListener('click', () => setActiveView('settings'));
+document.getElementById('provider-key-form').addEventListener('submit', saveProviderKey);
+document.getElementById('bedrock-form').addEventListener('submit', saveBedrockSettings);
+document.getElementById('clear-bedrock-settings').addEventListener('click', clearBedrockSettings);
 document.getElementById('attach-button').addEventListener('click', () => fileInput.click());
 recordButton.addEventListener('click', toggleRecording);
 document.getElementById('stop-button').addEventListener('click', stopGeneration);
@@ -76,6 +87,38 @@ input.addEventListener('keydown', event => {
     document.getElementById('composer').requestSubmit();
   }
 });
+
+if (!window.desktopChat) {
+  document.getElementById('tab-settings').hidden = true;
+  document.getElementById('sidebar-settings').hidden = true;
+}
+
+function renderActiveTitle() {
+  const title = continuationSource
+    ? `Continue: ${continuationSource.title || 'Imported chat'}`
+    : activeImported?.title || activeSession?.title || 'New chat';
+  document.getElementById('active-title').textContent = title;
+}
+
+function setActiveView(view) {
+  if (view === 'settings' && !window.desktopChat) return;
+  const settings = view === 'settings';
+  document.querySelector('.app-shell').dataset.view = settings ? 'settings' : 'chat';
+  document.getElementById('tab-chat').setAttribute('aria-selected', String(!settings));
+  document.getElementById('tab-settings').setAttribute('aria-selected', String(settings));
+  settingsView.hidden = !settings;
+  document.querySelector('.model-controls').hidden = settings;
+  if (settings) {
+    document.getElementById('active-title').textContent = 'Settings';
+    void refreshSettings();
+  } else {
+    document.getElementById('provider-api-key').value = '';
+    document.getElementById('bedrock-access-key').value = '';
+    document.getElementById('bedrock-secret-key').value = '';
+    document.getElementById('bedrock-session-token').value = '';
+    renderActiveTitle();
+  }
+}
 
 function showNotice(message, kind = 'info') {
   notice.textContent = message;
@@ -215,7 +258,7 @@ async function selectImportedConversation(summary) {
     activeImported = await chatApi.getImportedConversation(summary.id);
     activeSession = null;
     continuationSource = null;
-    document.getElementById('active-title').textContent = activeImported.title || 'Imported chat';
+    setActiveView('chat');
     renderSessions();
     renderImportedHistory();
     renderModels();
@@ -391,8 +434,8 @@ async function selectSession(session) {
   activeImported = null;
   continuationSource = null;
   activeSession = session;
+  setActiveView('chat');
   renderImportedHistory();
-  document.getElementById('active-title').textContent = session.title || 'Chat';
   renderSessions();
   renderModels();
   showNotice('');
@@ -416,7 +459,7 @@ async function createChat() {
 async function startImportedContinuation() {
   if (!activeImported || continuationSource) return;
   if (!selectedModel()) {
-    showNotice('Connect and select a model before continuing an imported chat.', 'error');
+    showNotice('Open Settings, connect a provider, and select a model before continuing this chat.', 'error');
     return;
   }
   try {
@@ -425,7 +468,7 @@ async function startImportedContinuation() {
     activeSession = session;
     continuationSource = source;
     sessions = [session, ...sessions.filter(item => item.id !== session.id)];
-    document.getElementById('active-title').textContent = `Continue: ${source.title || 'Imported chat'}`;
+    setActiveView('chat');
     renderSessions();
     renderModels();
     showNotice('Write your next message. The imported text transcript will be included with that first message; attachments and tool activity are not imported.');
@@ -850,6 +893,115 @@ async function stopGeneration() {
   }
 }
 
+function showSettingsNotice(message, kind = 'info') {
+  settingsNotice.textContent = message;
+  settingsNotice.dataset.kind = kind;
+  settingsNotice.hidden = !message;
+}
+
+async function refreshSettings() {
+  if (!window.desktopChat) return;
+  providerStatus.textContent = 'Loading providers…';
+  bedrockStatus.textContent = 'Loading Bedrock settings…';
+  try {
+    const summary = await window.desktopChat.getSettingsSummary();
+    const connected = new Set(summary.connectedProviderIDs);
+    const connectedNames = summary.providers
+      .filter(provider => connected.has(provider.id))
+      .map(provider => provider.name);
+    providerStatus.textContent = connectedNames.length
+      ? `Configured: ${connectedNames.join(', ')}`
+      : 'No provider credentials configured yet.';
+
+    const placeholder = document.createElement('option');
+    placeholder.value = '';
+    placeholder.textContent = 'Select a provider';
+    providerSelect.replaceChildren(placeholder);
+    for (const provider of summary.providers) {
+      const option = document.createElement('option');
+      option.value = provider.id;
+      option.textContent = provider.name;
+      providerSelect.append(option);
+    }
+    providerSelect.disabled = !summary.providers.length;
+    if (!summary.providers.length) {
+      placeholder.textContent = 'No providers are available';
+    }
+
+    const bedrock = summary.bedrock;
+    bedrockStatus.textContent = bedrock.configured
+      ? `Credentials saved · ${bedrock.region || 'us-east-1'}${bedrock.profile ? ` · profile ${bedrock.profile}` : ''}`
+      : 'No Bedrock credentials saved.';
+    document.getElementById('clear-bedrock-settings').disabled = !bedrock.configured;
+    if (bedrock.region) document.getElementById('bedrock-region').value = bedrock.region;
+    document.getElementById('bedrock-profile').value = bedrock.profile || '';
+  } catch (error) {
+    providerStatus.textContent = 'Provider status could not be loaded.';
+    bedrockStatus.textContent = 'Bedrock status could not be loaded.';
+    showSettingsNotice(error.message, 'error');
+  }
+}
+
+async function saveProviderKey(event) {
+  event.preventDefault();
+  const keyInput = document.getElementById('provider-api-key');
+  const submit = event.currentTarget.querySelector('button[type="submit"]');
+  submit.disabled = true;
+  try {
+    const result = await window.desktopChat.saveProviderKey(providerSelect.value, keyInput.value);
+    keyInput.value = '';
+    if (!result?.restartScheduled) throw new Error('The provider key was not saved.');
+    showSettingsNotice('Provider key saved. Orbit is restarting to apply it.');
+  } catch (error) {
+    keyInput.value = '';
+    showSettingsNotice(error.message, 'error');
+  } finally {
+    submit.disabled = false;
+  }
+}
+
+async function saveBedrockSettings(event) {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const submit = form.querySelector('button[type="submit"]');
+  submit.disabled = true;
+  try {
+    const result = await window.desktopChat.saveBedrockSettings({
+      accessKeyId: document.getElementById('bedrock-access-key').value,
+      secretAccessKey: document.getElementById('bedrock-secret-key').value,
+      sessionToken: document.getElementById('bedrock-session-token').value,
+      profile: document.getElementById('bedrock-profile').value,
+      region: document.getElementById('bedrock-region').value
+    });
+    document.getElementById('bedrock-access-key').value = '';
+    document.getElementById('bedrock-secret-key').value = '';
+    document.getElementById('bedrock-session-token').value = '';
+    if (!result?.restartScheduled) throw new Error('The Bedrock settings were not saved.');
+    showSettingsNotice('Bedrock credentials saved securely. Orbit is restarting to apply them.');
+  } catch (error) {
+    document.getElementById('bedrock-access-key').value = '';
+    document.getElementById('bedrock-secret-key').value = '';
+    document.getElementById('bedrock-session-token').value = '';
+    showSettingsNotice(error.message, 'error');
+  } finally {
+    submit.disabled = false;
+  }
+}
+
+async function clearBedrockSettings() {
+  if (!window.confirm('Remove the saved Amazon Bedrock credentials from this device?')) return;
+  const button = document.getElementById('clear-bedrock-settings');
+  button.disabled = true;
+  try {
+    const result = await window.desktopChat.clearBedrockSettings();
+    if (!result?.restartScheduled) throw new Error('The Bedrock settings were not removed.');
+    showSettingsNotice('Bedrock credentials removed. Orbit is restarting.');
+  } catch (error) {
+    button.disabled = false;
+    showSettingsNotice(error.message, 'error');
+  }
+}
+
 async function openAdvanced() {
   try {
     await chatApi.openAdvanced();
@@ -887,7 +1039,7 @@ async function initialize() {
       emptyState.hidden = false;
     }
     if (!models.length) {
-      showNotice('No provider models are available. Connect a provider in the advanced OpenCode UI.', 'info');
+      showNotice('No provider models are available. Open Settings to connect a provider.', 'info');
     }
   } catch (error) {
     showNotice(error.message, 'error');

@@ -6,7 +6,12 @@ function getOpenCodeBinary({isPackaged, resourcesPath, appPath}) {
     : path.join(appPath, 'node_modules', 'opencode-windows-x64-baseline', 'bin', 'opencode.exe');
 }
 
-function getOpenCodeEnvironment(userData, password, baseEnvironment = process.env) {
+function getOpenCodeEnvironment(
+  userData,
+  password,
+  baseEnvironment = process.env,
+  bedrockCredentials = {}
+) {
   const inherited = {};
   for (const name of [
     'PATH',
@@ -24,7 +29,7 @@ function getOpenCodeEnvironment(userData, password, baseEnvironment = process.en
   }
 
   const configHome = path.join(userData, 'config');
-  return {
+  const environment = {
     ...inherited,
     OPENCODE_SERVER_PASSWORD: password,
     OPENCODE_DISABLE_AUTOUPDATE: 'true',
@@ -34,6 +39,19 @@ function getOpenCodeEnvironment(userData, password, baseEnvironment = process.en
     XDG_STATE_HOME: path.join(userData, 'state'),
     XDG_CACHE_HOME: path.join(userData, 'cache')
   };
+  for (const name of [
+    'AWS_ACCESS_KEY_ID',
+    'AWS_SECRET_ACCESS_KEY',
+    'AWS_SESSION_TOKEN',
+    'AWS_REGION',
+    'AWS_DEFAULT_REGION',
+    'AWS_PROFILE'
+  ]) {
+    if (typeof bedrockCredentials[name] === 'string' && bedrockCredentials[name]) {
+      environment[name] = bedrockCredentials[name];
+    }
+  }
+  return environment;
 }
 
 module.exports = {getOpenCodeBinary, getOpenCodeEnvironment};
