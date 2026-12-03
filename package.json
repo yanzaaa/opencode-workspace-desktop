@@ -1,0 +1,61 @@
+{
+  "name": "opencode-workspace-desktop",
+  "version": "0.1.0",
+  "description": "A local Electron desktop shell for an existing OpenCode workspace",
+  "author": "OpenCode Workspace Desktop contributors",
+  "private": true,
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test",
+    "dist": "electron-builder --win nsis portable --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.6.0",
+    "electron-builder": "26.18.0",
+    "node-win-x64": "26.14.0"
+  },
+  "dependencies": {
+    "tree-kill": "1.2.2"
+  },
+  "overrides": {
+    "minimatch": "^11.0.10",
+    "tar": "^8.1.0"
+  },
+  "build": {
+    "appId": "local.opencode.workspace.desktop",
+    "productName": "OpenCode Workspace",
+    "publish": null,
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "main.cjs",
+      "server-security.cjs",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "node_modules/node-win-x64/bin/node.exe",
+        "to": "runtime/node.exe"
+      },
+      {
+        "from": "licenses/Node.js-LICENSE.txt",
+        "to": "licenses/Node.js-LICENSE.txt"
+      }
+    ],
+    "win": {
+      "icon": "assets/app.ico",
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
+  }
+}
