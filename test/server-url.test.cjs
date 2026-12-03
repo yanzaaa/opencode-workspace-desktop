@@ -2,10 +2,14 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const {isAllowedNavigation, isExpectedServerAuth} = require('../server-security.cjs');
 
-test('allows only the active loopback OpenCode origin', () => {
+test('allows only the active loopback or selected private OpenCode origin', () => {
   assert.equal(isAllowedNavigation('http://127.0.0.1:4176/', 'http://127.0.0.1:4176'), true);
   assert.equal(isAllowedNavigation('http://localhost:4176/', 'http://127.0.0.1:4176'), false);
   assert.equal(isAllowedNavigation('http://127.0.0.1:4177/', 'http://127.0.0.1:4176'), false);
+  assert.equal(isAllowedNavigation('http://192.168.1.5:4176/', 'http://192.168.1.5:4176'), true);
+  assert.equal(isAllowedNavigation('http://192.168.1.6:4176/', 'http://192.168.1.5:4176'), false);
+  assert.equal(isAllowedNavigation('http://100.80.135.122:4176/', 'http://100.80.135.122:4176'), true);
+  assert.equal(isAllowedNavigation('http://8.8.8.8:4176/', 'http://8.8.8.8:4176'), false);
 });
 
 test('rejects non-loopback, non-HTTP, and malformed URLs', () => {

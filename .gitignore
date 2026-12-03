@@ -1,8 +1,12 @@
 node_modules/
 release/
+release-orbit/
+release-orbit-*/
 dist/
 .env
 .env.*
 !.env.example
 *.log
 settings.json
+auth.json
+*.dpapi

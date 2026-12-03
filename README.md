@@ -1,36 +1,39 @@
-# OpenCode Workspace Desktop
+# Orbit
 
-OpenCode Workspace Desktop is a small Windows Electron shell around an existing OpenCode workspace. It starts the workspace's local server on `127.0.0.1`, shows the OpenCode web UI in an app window, and offers the existing encrypted provider/MCP settings from the app menu.
+Orbit is an unofficial Windows Electron app that bundles the OpenCode CLI and starts its local server on `127.0.0.1`. Its first-party chat window uses the local OpenCode API; the upstream OpenCode web UI remains available as an advanced window for provider setup and other built-in features. Configuration, provider credentials, and session data are separate from any other OpenCode installation.
 
-This is an unofficial desktop wrapper, not an OpenCode product. It does not include credentials, Claude history, model weights, or the OpenCode/Windows-MCP source trees. On first launch, select the folder containing `Open-Multi-AI.cmd`, `opencode-gateway.mjs`, and `OpenCode-Settings.ps1`. The window's **OpenCode Workspace → Provider and desktop settings…** menu opens the existing settings form. Changes to MCP settings require an app restart.
+This is not an official OpenCode product. It does not include API credentials, conversation data, or model weights. On first launch, Orbit opens in a private, app-managed workspace. Use the app menu to choose a different project folder; OpenCode can read and write files in any folder you select. Connect a model from the provider settings, and import supported Claude/Codex text exports when desired.
 
-## Important: this is a workspace wrapper
+## Standalone runtime
 
-The installer does not install or provision OpenCode. It needs an already working Windows workspace with the launcher, gateway, settings script, OpenCode configuration, and CLI package expected by the app. If you do not have that workspace, this release will not work as a stand-alone chat app. Provider and MCP settings are provided by that workspace, not by a hosted account shared across users.
+The installer bundles OpenCode CLI 1.19.6 and does not depend on the creator's workspace, Node.js installation, or local OpenCode configuration. The app creates its own configuration, cache, session database, and credential store under its Electron user-data directory. Your selected project files remain in the folder you choose.
 
-There is no shared API key in the app or installer. Each person must connect their own provider accounts and keys in their workspace. The wrapper source is MIT-licensed and free to use; model/API calls may cost money or be limited by a provider's free tier. Local Ollama can avoid per-request hosted-model charges, but requires compatible hardware and locally downloaded models.
+There is no shared API key in the app or installer. Each person connects their own provider accounts and keys through OpenCode. OpenCode needs a readable `auth.json` while running; this app encrypts it with Windows credential protection (DPAPI) when it closes and restores it at launch. Credentials are available to your Windows account while the app is running. If the app is force-terminated, a readable file may remain until the next successful launch and shutdown. The source is MIT-licensed and free to use; hosted model/API calls may cost money or be limited by a provider's free tier. Local models can avoid per-request hosted-model charges, but require compatible hardware, downloads, and electricity.
 
 ## What it uses
 
-- The selected OpenCode workspace and its providers, MCP servers, and session database.
-- Chrome through the workspace's isolated Playwright profiles; your everyday Chrome cookies and saved passwords are not shared.
-- Windows-MCP, when installed and enabled in that workspace. It runs with the signed-in Windows account's permissions and is not sandboxed.
-- Windows DPAPI for provider credentials, managed by the selected workspace's settings launcher.
+- The bundled OpenCode CLI and the project folder you select.
+- OpenCode's built-in provider setup and local session history, isolated from other OpenCode installations. Provider setup is available in the advanced OpenCode UI; refresh the model list in chat after connecting a provider.
+- Optional MCP servers and plugins that you configure in the app-managed OpenCode settings. Use **Manage providers & MCPs** for the advanced UI and **Open skills & plugin settings** for the app-specific configuration folder. Browser and desktop integrations are not enabled or bundled by default.
 
-The app's OpenCode server binds to loopback only and uses a fresh per-run password. It does not expose a network listener or collect its own telemetry. Windows-MCP telemetry is configured separately in the workspace settings and may send anonymous tool usage details to its maintainer.
+The app's OpenCode server binds only to loopback by default and uses a fresh per-run password. Optional phone access binds to one selected private IPv4 address for one app run. The app collects no telemetry. Any MCP telemetry is controlled by that separately installed integration and its maintainer's policy.
+
+Phone access is off by default. From the app menu, select a single private network address; Orbit restarts and binds only to that address. The phone-access dialog shows both the first-party mobile chat URL and the advanced OpenCode UI URL, plus a random per-run login shared by both. Open the mobile URL on a phone on the same trusted Wi-Fi or Tailscale network (the phone needs Tailscale to use a Tailscale address). Tailscale encrypts traffic within your tailnet; ordinary Wi-Fi HTTP is not encrypted. Never forward the port or expose either service publicly. Closing Orbit ends access. HTTP on a private IP may not permit phone microphone capture; attaching an existing audio or video file is supported.
 
 ## Capabilities and limits
 
-- **Code creation and editing:** available through OpenCode; results and tool access depend on the selected model and workspace configuration.
-- **Images:** image understanding is possible when the selected model, provider, and OpenCode UI support image input. Image generation is not included in this wrapper.
-- **Audio:** this wrapper does not provide speech-to-text, audio input, or text-to-speech. Those require a compatible provider or MCP integration.
-- **Web browsing:** possible when Playwright MCP is installed and configured. The workspace may use an isolated browser profile; it does not automatically control your normal Chrome profile.
-- **Desktop control:** possible when Windows-MCP is installed and enabled. Its tools act as your signed-in Windows user and can affect real files, applications, processes, and settings. This is not a sandbox; review the selected control policy and upstream prompt.
-- **Chat history:** the wrapper itself does not import history. The separate workspace importer can turn a Claude export into searchable text-only sessions; it does not restore attachments, tool calls, or the original Claude login. Other services need a compatible importer or a manual handoff.
+- **Code creation and editing:** available through the first-party chat; results and tool access depend on the selected model and integrations.
+- **Files and images:** chat supports text, PDFs, and supported image attachments; format limits and image understanding depend on the selected model and provider. A connected text model can produce a sanitized SVG illustration; raster image generation is not included.
+- **Documents and slides:** choose Markdown, PDF-ready document, or slide deck before sending a prompt. Assistant responses can be saved as Markdown, printed/saved to PDF, or exported as a self-contained HTML slide deck. Content quality and format still depend on the selected model.
+- **Audio:** record from the microphone or attach supported audio files. Recording is opt-in, previews locally, and is sent only after you press Send. Whether a model can understand or transcribe audio depends on that model/provider. Orbit can read assistant text aloud using the Windows system speech voices; generated audio files are not provided.
+- **Video:** attach and preview supported MP4, WebM, and MOV clips locally. Video understanding depends on the selected model/provider and may not be supported. Video generation is not wired into this release.
+- **Web browsing:** not built in. It requires a separately installed and configured browser MCP server.
+- **Desktop control:** not built in. It requires a separately installed and configured desktop MCP server. Such tools can act as your signed-in Windows user and affect real files, applications, processes, and settings; they are not a sandbox.
+- **Chat history import:** import Claude conversation JSON exports or Codex/OpenAI-style JSON/JSONL exports up to 5 MB. Imported text is saved locally and can be reviewed read-only; continuing creates a new model session with the text transcript. Attachments, images, and tool activity are not restored.
 
 ## Development
 
-Prerequisites: Windows 10/11, Node.js, Chrome, and an existing OpenCode workspace.
+Prerequisites: Windows 10/11 and Node.js/npm to run or build from source. No separate OpenCode installation or existing workspace is required.
 
 ```powershell
 npm ci
@@ -44,11 +47,11 @@ Create a Windows installer and a portable executable with:
 npm run dist
 ```
 
-The output is written to `release/`. This wrapper does not bundle or install OpenCode, model providers, Windows-MCP, or API credentials; the user must select a configured workspace.
+The output is written to `release/`. The build bundles OpenCode CLI 1.19.6; it does not bundle model providers, Windows-MCP, browser automation, or API credentials.
 
 ## Privacy and safety
 
-The desktop shell's local password is random per launch and is used only for the loopback server connection. Links to non-local websites open in the system browser. Web and desktop actions remain subject to the selected MCP configuration and the user's task. Read `SECURITY.md` before enabling system-control tools.
+The desktop shell's local password is random per launch and is used only for the OpenCode server connection. Links to non-local websites open in the system browser. Read `SECURITY.md` before configuring system-control tools.
 
 ## License
 

@@ -1,8 +1,8 @@
 {
   "name": "opencode-workspace-desktop",
-  "version": "0.1.0",
-  "description": "A local Electron desktop shell for an existing OpenCode workspace",
-  "author": "OpenCode Workspace Desktop contributors",
+  "version": "0.2.0",
+  "description": "Orbit: an independent desktop chat workspace powered by OpenCode",
+  "author": "Orbit contributors",
   "private": true,
   "main": "main.cjs",
   "scripts": {
@@ -13,7 +13,7 @@
   "devDependencies": {
     "electron": "45.6.0",
     "electron-builder": "26.18.0",
-    "node-win-x64": "26.14.0"
+    "opencode-windows-x64-baseline": "1.19.6"
   },
   "dependencies": {
     "tree-kill": "1.2.2"
@@ -24,24 +24,34 @@
   },
   "build": {
     "appId": "local.opencode.workspace.desktop",
-    "productName": "OpenCode Workspace",
+    "productName": "Orbit",
     "publish": null,
     "directories": {
       "output": "release"
     },
     "files": [
       "main.cjs",
+      "preload.cjs",
+      "opencode-api.cjs",
+      "mobile-chat-server.cjs",
+      "conversation-import.cjs",
+      "credential-vault.cjs",
+      "opencode-runtime.cjs",
       "server-security.cjs",
-      "package.json"
+      "package.json",
+      "chat.html",
+      "chat.css",
+      "chat.js",
+      "mobile-bridge.js"
     ],
     "extraResources": [
       {
-        "from": "node_modules/node-win-x64/bin/node.exe",
-        "to": "runtime/node.exe"
+        "from": "node_modules/opencode-windows-x64-baseline/bin/opencode.exe",
+        "to": "opencode/opencode.exe"
       },
       {
-        "from": "licenses/Node.js-LICENSE.txt",
-        "to": "licenses/Node.js-LICENSE.txt"
+        "from": "licenses/OpenCode-LICENSE.txt",
+        "to": "licenses/OpenCode-LICENSE.txt"
       }
     ],
     "win": {

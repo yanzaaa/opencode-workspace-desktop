@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'">
+  <title>Orbit</title>
+  <link rel="stylesheet" href="chat.css">
+</head>
+<body>
+  <!--
+  THESIS: A direct path from project context to model response, not a settings-first dashboard.
+  OWN-WORLD: Deep slate workbench, quiet dividers, readable system type, and one mint action color.
+  STORY: Choose a project chat, select an available model, attach supported files, and decide every permission request.
+  FIRST VIEWPORT: A narrow session rail at left; the active transcript, model control, composer, and status fill the rest.
+  FORM: Operate; extension of the existing OpenCode desktop surface.
+  -->
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Chat navigation">
+      <div class="brand-row">
+        <button id="mobile-sidebar-close" class="icon-button mobile-sidebar-close" type="button" aria-label="Close chat list" title="Close chat list">×</button>
+        <div class="brand-mark" aria-hidden="true">O</div>
+        <div class="brand-name">Orbit</div>
+        <button id="new-chat" class="icon-button" type="button" aria-label="New chat" title="New chat">+</button>
+      </div>
+      <div class="project-label">PROJECT</div>
+      <div id="project-path" class="project-path" title="Current workspace">Loading workspace…</div>
+      <div class="section-heading">
+        <span>Chats</span>
+        <button id="refresh-chats" class="text-button" type="button">Refresh</button>
+      </div>
+      <nav id="session-list" class="session-list" aria-label="Project chats"></nav>
+      <div class="section-heading imported-heading">
+        <span>Imported chats</span>
+        <button id="import-history" class="text-button" type="button">Import export</button>
+      </div>
+      <nav id="history-list" class="history-list" aria-label="Imported conversations"></nav>
+      <div class="sidebar-bottom">
+        <p>Provider keys and chat history stay on this device.</p>
+        <button id="open-advanced" class="advanced-button" type="button">Manage providers &amp; MCPs</button>
+        <button id="open-config" class="advanced-button" type="button">Open skills &amp; plugin settings</button>
+      </div>
+    </aside>
+
+    <main class="chat-main">
+      <header class="topbar">
+        <button id="mobile-sidebar-toggle" class="icon-button mobile-sidebar-toggle" type="button" aria-label="Open chat list" title="Open chat list">☰</button>
+        <div class="active-title">
+          <span class="connection-dot" aria-hidden="true"></span>
+          <span id="active-title">New chat</span>
+        </div>
+        <div class="model-controls">
+          <label for="model-filter">Model</label>
+          <input id="model-filter" type="search" placeholder="Filter models" autocomplete="off">
+          <select id="model-select" aria-label="Choose model" disabled>
+            <option value="">Loading models…</option>
+          </select>
+          <button id="refresh-models" class="model-refresh" type="button" aria-label="Refresh models" title="Refresh models">↻</button>
+        </div>
+      </header>
+
+      <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+      <section id="permission-list" class="permission-list" aria-label="Permission requests" aria-live="polite"></section>
+      <section id="timeline" class="timeline" aria-label="Conversation" aria-live="polite">
+        <div id="empty-state" class="empty-state">
+          <div class="empty-symbol" aria-hidden="true">↳</div>
+          <h1>What are we working on?</h1>
+          <p>Choose a model, then describe the task. OpenCode will ask before actions that need permission. Start in Orbit’s private workspace, or open a project from the app menu.</p>
+          <button id="empty-provider-button" class="quiet-action" type="button">Connect a model</button>
+        </div>
+      </section>
+
+      <div class="composer-wrap">
+        <div id="attachment-list" class="attachment-list" aria-live="polite"></div>
+        <form id="composer" class="composer">
+          <textarea id="message-input" rows="1" placeholder="Message Orbit…" aria-label="Message Orbit"></textarea>
+          <div class="composer-actions">
+            <div class="composer-left">
+              <button id="attach-button" class="text-button" type="button">＋ Attach</button>
+              <button id="record-button" class="text-button record-button" type="button" aria-pressed="false">Record audio</button>
+              <label class="output-format-label" for="output-format">Create</label>
+              <select id="output-format" class="output-format" aria-label="Response format">
+                <option value="chat">Chat reply</option>
+                <option value="markdown">Markdown</option>
+                <option value="pdf">PDF-ready document</option>
+                <option value="slides">Slide deck</option>
+                <option value="svg">SVG illustration</option>
+              </select>
+              <span class="file-note">Text, PDF, image, audio, video · 20 MB total</span>
+            </div>
+            <div class="composer-right">
+              <button id="stop-button" class="stop-button" type="button" hidden>Stop</button>
+              <button id="send-button" class="send-button" type="submit" disabled>Send</button>
+            </div>
+          </div>
+          <input id="file-input" type="file" multiple accept=".txt,.md,.csv,.json,.yaml,.yml,.xml,.pdf,.mp3,.m4a,.wav,.ogg,.flac,.mp4,.mov,audio/webm,video/webm,image/*" hidden>
+          <input id="history-file-input" type="file" accept=".json,.jsonl,application/json" hidden>
+        </form>
+        <p class="safety-note">Files are sent to the selected model only when you send this message.</p>
+      </div>
+    </main>
+  </div>
+  <script src="mobile-bridge.js"></script>
+  <script src="chat.js"></script>
+</body>
+</html>
