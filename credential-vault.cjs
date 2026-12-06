@@ -68,6 +68,30 @@ async function listProviderCredentialIDs(authPath) {
   return Object.keys(credentials);
 }
 
+async function getProviderApiKey(authPath, providerID) {
+  let credentials;
+  try {
+    credentials = JSON.parse(await readFile(authPath, 'utf8'));
+  } catch (error) {
+    if (error.code === 'ENOENT') return null;
+    if (error instanceof SyntaxError) {
+      throw new Error('The saved provider credential file is not valid JSON.');
+    }
+    throw error;
+  }
+  if (!credentials || typeof credentials !== 'object' || Array.isArray(credentials)) {
+    throw new Error('The saved provider credential file has an invalid format.');
+  }
+  const credential = credentials[providerID];
+  return credential?.type === 'api' && typeof credential.key === 'string'
+    ? credential.key
+    : null;
+}
+
+async function readBedrockBearerToken(authPath) {
+  return await getProviderApiKey(authPath, 'amazon-bedrock') || undefined;
+}
+
 async function saveProviderApiKey(authPath, providerID, key) {
   if (typeof providerID !== 'string' || !/^[A-Za-z0-9._-]{1,128}$/.test(providerID) ||
       ['__proto__', 'constructor', 'prototype'].includes(providerID)) {
@@ -94,6 +118,22 @@ async function saveProviderApiKey(authPath, providerID, key) {
 
   credentials[providerID] = {type: 'api', key};
   await writeAtomically(authPath, JSON.stringify(credentials, null, 2));
+}
+
+async function removeProviderApiKey(authPath, providerID) {
+  let credentials;
+  try { credentials = JSON.parse(await readFile(authPath, 'utf8')); }
+  catch (error) {
+    if (error.code === 'ENOENT') return;
+    throw new Error('The saved provider credential file could not be read.');
+  }
+  if (!credentials || typeof credentials !== 'object' || Array.isArray(credentials)) {
+    throw new Error('The saved provider credential file has an invalid format.');
+  }
+  if (credentials[providerID]?.type === 'api') {
+    delete credentials[providerID];
+    await writeAtomically(authPath, JSON.stringify(credentials, null, 2));
+  }
 }
 
 async function readEncryptedJson(filename, safeStorage) {
@@ -137,9 +177,6 @@ function normalizeBedrockCredentials(input) {
   if (hasAccessKey !== hasSecretKey) {
     throw new Error('Enter both the AWS access key ID and secret access key.');
   }
-  if (!hasAccessKey && !profile) {
-    throw new Error('Enter AWS access keys or an AWS profile name.');
-  }
   if (profile && hasAccessKey) {
     throw new Error('Use either a named AWS profile or access keys, not both.');
   }
@@ -167,11 +204,14 @@ function normalizeBedrockCredentials(input) {
 
 module.exports = {
   clearEncryptedJson,
+  getProviderApiKey,
   listProviderCredentialIDs,
   normalizeBedrockCredentials,
   prepareAuthFile,
   protectAuthFile,
+  readBedrockBearerToken,
   readEncryptedJson,
+  removeProviderApiKey,
   saveProviderApiKey,
   writeEncryptedJson
 };

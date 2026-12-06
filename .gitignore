@@ -1,7 +1,9 @@
 node_modules/
 release/
+release-final/
 release-orbit/
 release-orbit-*/
+release-updated/
 dist/
 .env
 .env.*
@@ -10,3 +12,9 @@ dist/
 settings.json
 auth.json
 *.dpapi
+gateway/*.sqlite
+gateway/*.sqlite-*
+orbit-service.json
+release-*/
+.impeccable/
+HANDOFF.md

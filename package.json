@@ -4,10 +4,21 @@
   "description": "Orbit: an independent desktop chat workspace powered by OpenCode",
   "author": "Orbit contributors",
   "private": true,
+  "license": "MIT",
+  "homepage": "https://orbitchatbox.com",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yanzaaa/opencode-workspace-desktop.git"
+  },
+  "bugs": {
+    "url": "https://github.com/yanzaaa/opencode-workspace-desktop/issues"
+  },
   "main": "main.cjs",
   "scripts": {
     "start": "electron .",
-    "test": "node --test",
+    "test": "node --test test",
+    "check:service": "node check-orbit-service.cjs",
+    "predist": "node check-orbit-service.cjs --allow-unmanaged",
     "dist": "electron-builder --win nsis portable --publish never"
   },
   "devDependencies": {
@@ -16,7 +27,12 @@
     "opencode-windows-x64-baseline": "1.19.6"
   },
   "dependencies": {
-    "tree-kill": "1.2.2"
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@playwright/mcp": "0.0.86",
+    "jsonc-parser": "^3.3.1",
+    "tree-kill": "1.2.2",
+    "yauzl": "^3.4.0",
+    "zod": "^4.6.7"
   },
   "overrides": {
     "minimatch": "^11.0.10",
@@ -33,8 +49,20 @@
       "main.cjs",
       "preload.cjs",
       "opencode-api.cjs",
+      "openai-compatible-provider.cjs",
+      "bedrock-runtime-provider.cjs",
+      "mcp-connection-settings.cjs",
+      "memory-import.cjs",
+      "custom-provider.cjs",
+      "orbit-account.cjs",
+      "orbit-service.json",
+      "github-mcp.cjs",
+      "github-mcp-proxy.cjs",
+      "computer-control.cjs",
+      "desktop-automation.ps1",
       "mobile-chat-server.cjs",
       "conversation-import.cjs",
+      "imported-history.cjs",
       "credential-vault.cjs",
       "opencode-runtime.cjs",
       "server-security.cjs",
@@ -42,7 +70,15 @@
       "chat.html",
       "chat.css",
       "chat.js",
-      "mobile-bridge.js"
+    "markdown.js",
+      "mobile-bridge.js",
+      "assets/app-icon.png"
+    ],
+    "asarUnpack": [
+      "desktop-automation.ps1",
+      "node_modules/@playwright/mcp/**",
+      "node_modules/playwright/**",
+      "node_modules/playwright-core/**"
     ],
     "extraResources": [
       {

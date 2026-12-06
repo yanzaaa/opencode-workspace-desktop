@@ -5,11 +5,14 @@ const os = require('node:os');
 const path = require('node:path');
 const {
   clearEncryptedJson,
+  getProviderApiKey,
   listProviderCredentialIDs,
   normalizeBedrockCredentials,
   prepareAuthFile,
   protectAuthFile,
+  readBedrockBearerToken,
   readEncryptedJson,
+  removeProviderApiKey,
   saveProviderApiKey,
   writeEncryptedJson
 } = require('../credential-vault.cjs');
@@ -97,6 +100,67 @@ test('lists configured provider IDs without exposing their credentials', async (
   }
 });
 
+test('reads an API provider key for secure runtime environment injection', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'opencode-vault-'));
+  const authPath = path.join(root, 'auth.json');
+  try {
+    await writeFile(authPath, JSON.stringify({
+      'amazon-bedrock': {type: 'api', key: 'bedrock-bearer-token'},
+      openai: {type: 'oauth', access: 'oauth-secret'}
+    }));
+
+    assert.equal(await getProviderApiKey(authPath, 'amazon-bedrock'), 'bedrock-bearer-token');
+    assert.equal(await getProviderApiKey(authPath, 'openai'), null);
+    assert.equal(await getProviderApiKey(path.join(root, 'missing.json'), 'amazon-bedrock'), null);
+  } finally {
+    await rm(root, {recursive: true, force: true});
+  }
+});
+
+test('reads only a saved Bedrock API key for the runtime bearer token', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'opencode-vault-'));
+  const authPath = path.join(root, 'auth.json');
+  try {
+    assert.equal(await readBedrockBearerToken(authPath), undefined);
+    await writeFile(authPath, JSON.stringify({
+      'amazon-bedrock': {type: 'api', key: 'dummy-token'},
+      openai: {type: 'api', key: 'different-token'}
+    }));
+    assert.equal(await readBedrockBearerToken(authPath), 'dummy-token');
+    await writeFile(authPath, JSON.stringify({'amazon-bedrock': {type: 'oauth', access: 'dummy'}}));
+    assert.equal(await readBedrockBearerToken(authPath), undefined);
+    await writeFile(authPath, '{invalid');
+    await assert.rejects(readBedrockBearerToken(authPath), /not valid JSON/);
+  } finally {
+    await rm(root, {recursive: true, force: true});
+  }
+});
+
+test('removes only the Bedrock API key while preserving other credentials', async () => {
+  const root = await mkdtemp(path.join(os.tmpdir(), 'opencode-vault-'));
+  const authPath = path.join(root, 'auth.json');
+  try {
+    await removeProviderApiKey(authPath, 'amazon-bedrock');
+    await writeFile(authPath, JSON.stringify({
+      'amazon-bedrock': {type: 'api', key: 'dummy-token'},
+      openai: {type: 'oauth', access: 'other-token'}
+    }));
+    await removeProviderApiKey(authPath, 'amazon-bedrock');
+    assert.deepEqual(JSON.parse(await readFile(authPath, 'utf8')), {
+      openai: {type: 'oauth', access: 'other-token'}
+    });
+    await writeFile(authPath, JSON.stringify({'amazon-bedrock': {type: 'oauth', access: 'other-token'}}));
+    await removeProviderApiKey(authPath, 'amazon-bedrock');
+    assert.deepEqual(JSON.parse(await readFile(authPath, 'utf8')), {
+      'amazon-bedrock': {type: 'oauth', access: 'other-token'}
+    });
+    await writeFile(authPath, '{invalid');
+    await assert.rejects(removeProviderApiKey(authPath, 'amazon-bedrock'), /could not be read/);
+  } finally {
+    await rm(root, {recursive: true, force: true});
+  }
+});
+
 test('encrypts Bedrock settings and supports clearing them', async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'opencode-vault-'));
   const vaultPath = path.join(root, 'credentials', 'bedrock.dpapi');
@@ -133,6 +197,10 @@ test('validates Bedrock credential pairs and supports either keys or a profile',
     AWS_REGION: 'us-east-1',
     AWS_DEFAULT_REGION: 'us-east-1',
     AWS_PROFILE: 'work'
+  });
+  assert.deepEqual(normalizeBedrockCredentials({region: 'us-west-2'}), {
+    AWS_REGION: 'us-west-2',
+    AWS_DEFAULT_REGION: 'us-west-2'
   });
   assert.throws(() => normalizeBedrockCredentials({
     accessKeyId: 'example-id',

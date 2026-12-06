@@ -1,0 +1,5 @@
+{
+  "supabaseUrl": "https://YOUR-PROJECT.supabase.co",
+  "publishableKey": "sb_publishable_REPLACE_ME",
+  "gatewayUrl": "https://YOUR-GATEWAY.onrender.com/v1"
+}

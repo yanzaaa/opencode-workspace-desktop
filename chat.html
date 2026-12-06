@@ -8,69 +8,148 @@
   <link rel="stylesheet" href="chat.css">
 </head>
 <body>
-  <!--
-  THESIS: A direct path from project context to model response, not a settings-first dashboard.
-  OWN-WORLD: Deep slate workbench, quiet dividers, readable system type, and one mint action color.
-  STORY: Choose a project chat, select an available model, attach supported files, and decide every permission request.
-  FIRST VIEWPORT: A narrow session rail at left; the active transcript, model control, composer, and status fill the rest.
-  FORM: Operate; extension of the existing OpenCode desktop surface.
-  -->
+  <div class="window-bar">
+    <button id="app-menu" class="window-menu" type="button" aria-label="Open Orbit menu" title="Open Orbit menu">☰</button>
+    <span>Orbit</span>
+  </div>
   <div class="app-shell">
     <aside class="sidebar" aria-label="Chat navigation">
       <div class="brand-row">
         <button id="mobile-sidebar-close" class="icon-button mobile-sidebar-close" type="button" aria-label="Close chat list" title="Close chat list">×</button>
-        <div class="brand-mark" aria-hidden="true">O</div>
+        <img class="brand-mark" src="assets/app-icon.png" alt="">
         <div class="brand-name">Orbit</div>
-        <button id="new-chat" class="icon-button" type="button" aria-label="New chat" title="New chat">+</button>
       </div>
-      <div class="project-label">PROJECT</div>
+      <button id="new-chat" class="new-chat-button" type="button" title="New chat (Ctrl+Shift+O)">
+        <svg aria-hidden="true" viewBox="0 0 20 20"><path d="M10 4v12M4 10h12"/></svg>
+        <span>New chat</span>
+        <kbd>Ctrl ⇧ O</kbd>
+      </button>
+      <div class="chat-search">
+        <svg aria-hidden="true" viewBox="0 0 20 20"><circle cx="9" cy="9" r="5.5"/><path d="m13.2 13.2 3.3 3.3"/></svg>
+        <input id="chat-search" type="search" placeholder="Search chats" aria-label="Search chats" autocomplete="off">
+      </div>
+      <div class="project-label">Workspace</div>
       <div id="project-path" class="project-path" title="Current workspace">Loading workspace…</div>
       <div class="section-heading">
         <span>Chats</span>
         <button id="refresh-chats" class="text-button" type="button">Refresh</button>
       </div>
       <nav id="session-list" class="session-list" aria-label="Project chats"></nav>
-      <div class="section-heading imported-heading">
-        <span>Imported chats</span>
-        <button id="import-history" class="text-button" type="button">Import export</button>
-      </div>
-      <nav id="history-list" class="history-list" aria-label="Imported conversations"></nav>
+      <details class="imported-group">
+        <summary class="section-heading imported-heading"><span>Imported from Claude</span></summary>
+        <div class="imported-actions">
+          <button id="import-history" class="text-button" type="button">Import JSON</button>
+          <button id="import-history-archive" class="text-button" type="button">Import ZIP</button>
+        </div>
+        <input id="history-filter" class="history-filter" type="search" placeholder="Search imported chats" aria-label="Search imported chats" autocomplete="off">
+        <nav id="history-list" class="history-list" aria-label="Imported conversations"></nav>
+      </details>
       <div class="sidebar-bottom">
-        <p>Provider keys and chat history stay on this device.</p>
-        <button id="sidebar-settings" class="advanced-button" type="button">Settings</button>
+        <button id="sidebar-settings" class="advanced-button" type="button">
+          <svg aria-hidden="true" viewBox="0 0 20 20"><circle cx="10" cy="10" r="2.6"/><path d="M10 2.5v2.2M10 15.3v2.2M2.5 10h2.2M15.3 10h2.2M4.7 4.7l1.6 1.6M13.7 13.7l1.6 1.6M4.7 15.3l1.6-1.6M13.7 6.3l1.6-1.6"/></svg>
+          <span>Settings</span>
+        </button>
+        <button id="open-palette" class="icon-button" type="button" aria-label="Command palette (Ctrl+K)" title="Command palette (Ctrl+K)"><kbd>Ctrl K</kbd></button>
       </div>
     </aside>
 
     <main class="chat-main">
       <header class="topbar">
         <button id="mobile-sidebar-toggle" class="icon-button mobile-sidebar-toggle" type="button" aria-label="Open chat list" title="Open chat list">☰</button>
-        <nav class="view-tabs" role="tablist" aria-label="Workspace views">
-          <button id="tab-chat" class="view-tab" type="button" role="tab" aria-selected="true" aria-controls="timeline">Chat</button>
-          <button id="tab-settings" class="view-tab" type="button" role="tab" aria-selected="false" aria-controls="settings-view">Settings</button>
+        <nav class="view-tabs" aria-label="Workspace views">
+          <button id="tab-chat" class="view-tab" type="button" aria-current="page">Chat</button>
+          <button id="tab-code" class="view-tab" type="button">Code</button>
         </nav>
+        <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Switch to light appearance" aria-pressed="false" title="Switch to light appearance"><span aria-hidden="true"></span></button>
         <div class="active-title">
-          <span class="connection-dot" aria-hidden="true"></span>
+          <span id="connection-dot" class="connection-dot" aria-hidden="true"></span>
           <span id="active-title">New chat</span>
         </div>
         <div class="model-controls">
-          <label for="model-filter">Model</label>
-          <input id="model-filter" type="search" placeholder="Filter models" autocomplete="off">
+          <label for="model-filter" class="visually-hidden">Filter models</label>
+          <input id="model-filter" type="search" placeholder="Find a model" autocomplete="off">
           <select id="model-select" aria-label="Choose model" disabled>
             <option value="">Loading models…</option>
           </select>
           <button id="refresh-models" class="model-refresh" type="button" aria-label="Refresh models" title="Refresh models">↻</button>
         </div>
+        <button id="export-chat" class="icon-button topbar-action" type="button" aria-label="Export chat as Markdown" title="Export chat as Markdown">
+          <svg aria-hidden="true" viewBox="0 0 20 20"><path d="M10 3v9.5M6.2 8.8 10 12.6l3.8-3.8M4 15.5h12"/></svg>
+        </button>
       </header>
 
       <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
       <section id="permission-list" class="permission-list" aria-label="Permission requests" aria-live="polite"></section>
-      <section id="settings-view" class="settings-view" role="tabpanel" aria-labelledby="settings-title" hidden>
+      <section id="settings-view" class="settings-view" aria-labelledby="settings-title" hidden>
         <div class="settings-content">
           <div class="settings-page-header">
             <h1 id="settings-title">Settings</h1>
-            <p>The desktop and phone view share this Orbit install, its connected providers, and chat history—no second model sign-in needed. Phone access runs through this PC while Orbit is open; this is not cloud sync.</p>
+            <p>Manage your providers, local account and tools. Phone access is temporarily unavailable until a secure connection is supported; this is not cloud sync.</p>
           </div>
           <div id="settings-notice" class="settings-notice" role="status" aria-live="polite" hidden></div>
+
+          <section class="settings-section" aria-labelledby="personalize-title">
+            <div class="settings-copy">
+              <h2 id="personalize-title">Personalization</h2>
+              <p>Tell Orbit how to respond. These instructions are added to the first message of every new chat.</p>
+              <p>Stored on this device only.</p>
+            </div>
+            <div class="settings-controls">
+              <form id="instructions-form" class="settings-form">
+                <label for="custom-name">What should Orbit call you?</label>
+                <input id="custom-name" maxlength="80" autocomplete="nickname" placeholder="Your name">
+                <label for="custom-instructions">How should Orbit respond?</label>
+                <textarea id="custom-instructions" rows="5" maxlength="4000" placeholder="For example: Be concise. Use bullet points for steps. I'm a beginner in coding."></textarea>
+                <div class="settings-actions">
+                  <button class="settings-primary" type="submit">Save preferences</button>
+                  <button id="instructions-clear" class="settings-secondary" type="button">Clear</button>
+                </div>
+              </form>
+            </div>
+          </section>
+
+          <section class="settings-section" aria-labelledby="bedrock-settings-title">
+            <div class="settings-copy">
+              <h2 id="bedrock-settings-title">Amazon Bedrock</h2>
+              <p>Paste your Bedrock API key and choose its AWS region. You do not need an AWS access key or profile.</p>
+              <p>Saved keys are protected locally. Model access and billing depend on your AWS account.</p>
+            </div>
+            <div class="settings-controls">
+              <div id="bedrock-status" class="settings-status" role="status">Loading Bedrock settings…</div>
+              <form id="bedrock-token-form" class="settings-form">
+                <label for="bedrock-token">Bedrock API key</label>
+                <input id="bedrock-token" type="password" maxlength="16384" autocomplete="new-password" placeholder="Paste your Bedrock API key" required>
+                <label for="bedrock-token-region">AWS region</label>
+                <input id="bedrock-token-region" maxlength="64" value="us-east-1" required>
+                <div class="settings-actions">
+                  <button class="settings-primary" type="submit">Connect Bedrock and restart</button>
+                  <button id="clear-bedrock-token" class="settings-secondary" type="button" disabled>Remove API key</button>
+                </div>
+                <p class="settings-footnote">Saving a key does not verify account access. Do not paste it into chat.</p>
+              </form>
+              <details class="settings-details">
+                <summary>Advanced: use an AWS profile or access keys instead</summary>
+                <form id="bedrock-form" class="settings-form">
+                  <label for="bedrock-profile">AWS profile (optional)</label>
+                  <input id="bedrock-profile" autocomplete="off" spellcheck="false" maxlength="128" placeholder="e.g. work">
+                  <div class="settings-or">Or use access keys</div>
+                  <label for="bedrock-access-key">AWS access key ID</label>
+                  <input id="bedrock-access-key" type="password" autocomplete="new-password" spellcheck="false" maxlength="2048">
+                  <label for="bedrock-secret-key">AWS secret access key</label>
+                  <input id="bedrock-secret-key" type="password" autocomplete="new-password" spellcheck="false" maxlength="8192">
+                  <label for="bedrock-session-token">AWS session token (optional)</label>
+                  <input id="bedrock-session-token" type="password" autocomplete="new-password" spellcheck="false" maxlength="16384">
+                  <label for="bedrock-region">AWS region</label>
+                  <input id="bedrock-region" autocomplete="off" spellcheck="false" maxlength="64" value="us-east-1" required>
+                  <div class="settings-actions">
+                    <button class="settings-primary" type="submit">Save Bedrock settings and restart</button>
+                    <button id="clear-bedrock-settings" class="settings-secondary" type="button" disabled>Remove saved Bedrock settings</button>
+                  </div>
+                  <p class="settings-footnote">A Bedrock API key takes precedence. Remove it above before switching methods.</p>
+                </form>
+              </details>
+            </div>
+          </section>
 
           <section class="settings-section" aria-labelledby="provider-settings-title">
             <div class="settings-copy">
@@ -90,34 +169,82 @@
                 <button class="settings-primary" type="submit">Save key and restart</button>
                 <p class="settings-footnote">The key is never shown again. Do not paste a key into chat.</p>
               </form>
+              <details class="settings-details">
+                <summary>Connect Open LLM</summary>
+                <p class="settings-details-copy">Enter the API address and exact model ID from your service. Use HTTPS for online services; HTTP is supported for localhost.</p>
+                <p class="settings-details-copy">This and the custom provider form below configure the same connection. Saving either replaces settings from the other.</p>
+                <form id="openai-compatible-form" class="settings-form">
+                  <label for="openai-compatible-base-url">API base URL</label>
+                  <input id="openai-compatible-base-url" type="url" autocomplete="off" spellcheck="false" maxlength="2048" placeholder="https://api.example.com/v1" required>
+                  <label for="openai-compatible-model-id">Model ID</label>
+                  <input id="openai-compatible-model-id" autocomplete="off" spellcheck="false" maxlength="256" placeholder="e.g. qwen3-coder" required>
+                  <label for="openai-compatible-model-name">Display name (optional)</label>
+                  <input id="openai-compatible-model-name" autocomplete="off" spellcheck="false" maxlength="200" placeholder="Uses the model ID if left blank">
+                  <label for="openai-compatible-api-key">API key</label>
+                  <input id="openai-compatible-api-key" type="password" autocomplete="new-password" spellcheck="false" maxlength="16384" placeholder="Paste the service API key" required>
+                  <button class="settings-primary" type="submit">Save Open LLM</button>
+                  <p class="settings-footnote">Your API key is stored securely on this device.</p>
+                </form>
+              </details>
             </div>
           </section>
 
-          <section class="settings-section" aria-labelledby="bedrock-settings-title">
+          <section class="settings-section" aria-labelledby="custom-provider-title">
             <div class="settings-copy">
-              <h2 id="bedrock-settings-title">Amazon Bedrock</h2>
-              <p>Use an AWS profile or static AWS access key pair. Orbit encrypts these settings with Windows credential protection and passes them only to its OpenCode process.</p>
-              <p>Bedrock access, model availability, region, and AWS billing are controlled by your AWS account.</p>
+              <h2 id="custom-provider-title">Open LLM / compatible provider</h2>
+              <p>Connect an OpenAI-compatible server, including BentoML OpenLLM. Start the server separately and enter its model ID.</p>
+              <p>Your key will be sent to the endpoint you enter. Only use an endpoint you trust.</p>
+              <p>This uses the same connection as Connect Open LLM above; saving either replaces the other's settings.</p>
+            </div>
+            <form id="custom-provider-form" class="settings-form">
+              <label for="custom-provider-url">API base URL</label>
+              <input id="custom-provider-url" type="url" required value="http://localhost:3000/v1" autocomplete="off">
+              <label for="custom-provider-models">Model IDs (comma-separated)</label>
+              <input id="custom-provider-models" required placeholder="model-id, another-model-id" autocomplete="off">
+              <label for="custom-provider-key">API key (optional for local servers)</label>
+              <input id="custom-provider-key" type="password" maxlength="16384" autocomplete="new-password">
+              <button class="settings-primary" type="submit">Save custom provider and restart</button>
+            </form>
+          </section>
+
+          <section class="settings-section" aria-labelledby="memory-title">
+            <div class="settings-copy">
+              <h2 id="memory-title">Claude memory documents</h2>
+              <p>Import a Claude memory ZIP to this PC. Documents are encrypted locally; they are not chat history and are not sent to a model automatically.</p>
+              <p>Review a document, then explicitly add it to your message. It is sent only when you press Send.</p>
+            </div>
+            <div class="settings-form">
+              <button id="memory-import" class="settings-secondary" type="button">Import memory ZIP</button>
+              <label for="memory-collection">Collection</label>
+              <select id="memory-collection" disabled><option value="">No collections imported</option></select>
+              <label for="memory-document">Document</label>
+              <select id="memory-document" disabled><option value="">Select a collection</option></select>
+              <button id="memory-preview-button" class="settings-secondary" type="button" disabled>Review document</button>
+              <textarea id="memory-preview" rows="10" readonly hidden aria-label="Memory document preview"></textarea>
+              <div class="settings-actions">
+                <button id="memory-use" class="settings-primary" type="button" disabled>Add reviewed document to message</button>
+                <button id="memory-delete" class="settings-secondary" type="button" disabled>Delete collection</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="settings-section" aria-labelledby="github-settings-title">
+            <div class="settings-copy">
+              <h2 id="github-settings-title">GitHub (read-only)</h2>
+              <p>Connect GitHub's hosted MCP server to read repositories, issues, and pull requests. Create a token with access only to the repositories you choose.</p>
+              <p>The connection is read-only, but other OpenCode tools can still modify files. Repository data may be sent to your selected model.</p>
             </div>
             <div class="settings-controls">
-              <div id="bedrock-status" class="settings-status" role="status">Loading Bedrock settings…</div>
-              <form id="bedrock-form" class="settings-form">
-                <label for="bedrock-profile">AWS profile (optional)</label>
-                <input id="bedrock-profile" autocomplete="off" spellcheck="false" maxlength="128" placeholder="e.g. work">
-                <div class="settings-or">Or use access keys</div>
-                <label for="bedrock-access-key">AWS access key ID</label>
-                <input id="bedrock-access-key" type="password" autocomplete="new-password" spellcheck="false" maxlength="2048">
-                <label for="bedrock-secret-key">AWS secret access key</label>
-                <input id="bedrock-secret-key" type="password" autocomplete="new-password" spellcheck="false" maxlength="8192">
-                <label for="bedrock-session-token">AWS session token (optional)</label>
-                <input id="bedrock-session-token" type="password" autocomplete="new-password" spellcheck="false" maxlength="16384">
-                <label for="bedrock-region">AWS region</label>
-                <input id="bedrock-region" autocomplete="off" spellcheck="false" maxlength="64" value="us-east-1" required>
+              <div id="github-status" class="settings-status" role="status">Loading GitHub settings…</div>
+              <form id="github-form" class="settings-form">
+                <button id="github-token-page" class="settings-secondary" type="button">Create a GitHub token</button>
+                <label for="github-token">GitHub personal access token</label>
+                <input id="github-token" type="password" maxlength="16384" autocomplete="new-password" required>
                 <div class="settings-actions">
-                  <button class="settings-primary" type="submit">Save Bedrock settings and restart</button>
-                  <button id="clear-bedrock-settings" class="settings-secondary" type="button" disabled>Remove saved Bedrock settings</button>
+                  <button class="settings-primary" type="submit">Save GitHub connection and restart</button>
+                  <button id="clear-github" class="settings-secondary" type="button" disabled>Remove connection</button>
                 </div>
-                <p class="settings-footnote">Use either a profile or the complete access-key pair. A Bedrock bearer token can be added under Model providers as an API key.</p>
+                <p class="settings-footnote">The token is encrypted locally and is not included in the installer. Saving does not verify access.</p>
               </form>
             </div>
           </section>
@@ -125,25 +252,153 @@
           <section class="settings-section" aria-labelledby="tools-settings-title">
             <div class="settings-copy">
               <h2 id="tools-settings-title">MCP servers, browser, and desktop</h2>
-              <p>Configure optional MCP servers, skills, and plugins in OpenCode. Browser and Windows desktop-control servers are not bundled with Orbit; install and review each server before enabling it.</p>
-              <p>Desktop-control tools can act as your signed-in Windows user. They are not sandboxed. Keep OpenCode’s per-action permission prompts enabled.</p>
+              <p>Enable the bundled Windows computer tools to use your browser and desktop with mouse, keyboard, screen capture, and window inspection. Choose how much approval to require.</p>
+              <p>Tools act as your signed-in Windows user and are not sandboxed. Screen and window content can be sent to your model. Other OpenCode tools and MCP servers have separate permissions.</p>
             </div>
-            <div class="settings-controls settings-actions">
-              <button id="settings-open-advanced" class="settings-secondary" type="button">Open provider and MCP manager</button>
-              <button id="settings-open-config" class="settings-secondary" type="button">Open skills and plugin settings</button>
+            <div class="settings-controls">
+              <div id="computer-status" class="settings-status" role="status">Loading computer control status…</div>
+              <label for="computer-mode">Computer control level</label>
+              <select id="computer-mode" disabled>
+                <option value="ask">Ask before every action</option>
+                <option value="observe">Allow screen reading; ask before actions</option>
+                <option value="auto">Allow all actions automatically</option>
+              </select>
+              <p class="settings-footnote">The selected level stays active across restarts. Disabling control resets it to ask.</p>
+              <label class="computer-animation">
+                <input id="computer-animate" type="checkbox" disabled>
+                Animate cursor movement and typing
+              </label>
+              <p class="settings-footnote">This slows physical actions for visibility. Accessibility actions may not move the cursor or type character by character.</p>
+              <div class="settings-actions">
+                <button id="computer-enable" class="settings-primary" type="button" disabled>Enable browser and desktop control</button>
+                <button id="computer-disable" class="settings-secondary" type="button" disabled>Disable control</button>
+              </div>
+              <h3 class="settings-subheading">Playwright browser</h3>
+              <p class="settings-footnote">Lets Orbit drive its own Chrome or Edge window with a separate profile: open pages, click, type, fill forms and read content. It does not use your everyday browser profile.</p>
+              <div id="playwright-status" class="settings-status" role="status">Loading Playwright status…</div>
+              <div class="settings-actions">
+                <button id="playwright-enable" class="settings-primary" type="button" disabled>Enable Playwright browser</button>
+                <button id="playwright-disable" class="settings-secondary" type="button" disabled>Disable Playwright</button>
+              </div>
+              <div class="settings-actions">
+                <button id="settings-open-advanced" class="settings-secondary" type="button">Open provider and MCP manager</button>
+                <button id="settings-open-config" class="settings-secondary" type="button">Open skills and plugin settings</button>
+              </div>
+              <details class="settings-details">
+                <summary>GitHub repository access (direct, legacy connection)</summary>
+                <p class="settings-details-copy">This direct connection is separate from the read-only GitHub connection above and may allow writes permitted by your token. Create a fine-grained token for only the repositories you need. Start with read-only access; add write access only for actions you want Orbit to perform.</p>
+                <p class="settings-details-copy">Create it at <code>github.com/settings/personal-access-tokens/new</code>. Select only repositories you need and start with read-only permissions; add write access only for actions you want Orbit to perform. Never paste the token into chat.</p>
+                <div id="github-mcp-status" class="settings-status" data-state="loading" role="status">Checking GitHub…</div>
+                <form id="github-mcp-form" class="settings-form">
+                  <label for="github-mcp-token">Fine-grained GitHub token</label>
+                  <input id="github-mcp-token" type="password" autocomplete="new-password" spellcheck="false" maxlength="8192" placeholder="Paste the new token" required>
+                  <button class="settings-primary" type="submit">Save GitHub access</button>
+                </form>
+              </details>
+              <details class="settings-details">
+                <summary>Connect Gmail and Google Drive</summary>
+                <p class="settings-details-copy">Create a Web application in Google Cloud, add the callback below, and paste the client ID and secret here. After Orbit restarts, sign in to Gmail and Drive separately in Manage sign-ins and tools.</p>
+                <p class="settings-details-copy">Google setup: <code>https://console.cloud.google.com/auth/overview/personal?apis=ws,wsmcp&amp;clientType=web&amp;isAgent=true</code></p>
+                <p class="settings-details-copy">Authorized redirect URI: <code>http://127.0.0.1:19876/mcp/oauth/callback</code></p>
+                <div id="google-mcp-status" class="settings-status" data-state="loading" role="status">Checking Google…</div>
+                <form id="google-mcp-form" class="settings-form">
+                  <label for="google-mcp-client-id">Google OAuth client ID</label>
+                  <input id="google-mcp-client-id" autocomplete="off" spellcheck="false" maxlength="2048" placeholder="...apps.googleusercontent.com" required>
+                  <label for="google-mcp-client-secret">Google OAuth client secret</label>
+                  <input id="google-mcp-client-secret" type="password" autocomplete="new-password" spellcheck="false" maxlength="8192" placeholder="Paste the client secret" required>
+                  <button class="settings-primary" type="submit">Save Google setup</button>
+                  <p class="settings-footnote">Your credentials stay on this device. Sign in to Gmail and Drive separately after restarting.</p>
+                </form>
+              </details>
+            </div>
+          </section>
+          <section class="settings-section" aria-labelledby="account-settings-title">
+            <div class="settings-copy">
+              <h2 id="account-settings-title">Orbit account</h2>
+              <p id="account-intro">Sign in to an Orbit service configured by its operator. The service must be set up before this will connect.</p>
+              <p id="account-trust">Only enter your password for a Supabase project and Orbit gateway you trust. Your session is encrypted on this device.</p>
+            </div>
+            <div class="settings-controls">
+              <div id="account-status" class="settings-status" role="status">Loading account settings…</div>
+              <div id="account-usage" class="account-usage" role="status" hidden>
+                <div class="account-usage-head">
+                  <strong id="account-usage-plan">Free</strong>
+                  <span id="account-usage-count"></span>
+                </div>
+                <div class="account-meter" aria-hidden="true"><span id="account-usage-meter"></span></div>
+                <p id="account-usage-detail"></p>
+              </div>
+              <div id="account-plans" class="account-plans" hidden>
+                <div class="account-plans-head">
+                  <h3>Plans</h3>
+                  <span id="account-plans-mode" class="account-plans-mode" hidden>Test mode · no real charges</span>
+                </div>
+                <div id="account-plan-list" class="account-plan-list"></div>
+                <p class="settings-footnote">Payments are handled securely by Stripe. Cancel or change a subscription anytime with Manage billing. Requests beyond your daily allowance use pack credits, which never expire.</p>
+              </div>
+              <form id="account-form" class="settings-form">
+                <div id="account-service-fields" class="settings-form">
+                  <label for="account-project">Supabase project URL</label>
+                  <input id="account-project" type="url" autocomplete="off" placeholder="https://project.supabase.co" required>
+                  <label for="account-publishable-key">Supabase publishable key</label>
+                  <input id="account-publishable-key" autocomplete="off" spellcheck="false" maxlength="512" placeholder="sb_publishable_…" required>
+                  <label for="account-gateway">Orbit gateway URL</label>
+                  <input id="account-gateway" type="url" autocomplete="off" placeholder="https://service.example/v1" required>
+                </div>
+                <div id="account-credentials" class="settings-form">
+                  <label for="account-email">Email</label>
+                  <input id="account-email" type="email" autocomplete="email" maxlength="320" required>
+                  <label for="account-password">Password</label>
+                  <input id="account-password" type="password" autocomplete="current-password" maxlength="1024" required>
+                  <div class="settings-actions">
+                    <button class="settings-primary" type="submit">Sign in</button>
+                    <button id="account-signup" class="settings-secondary" type="button">Create account</button>
+                  </div>
+                  <p class="settings-footnote">New accounts may need to confirm their email before signing in.</p>
+                  <p id="account-consent" class="settings-footnote" hidden>By creating an account or signing in, you agree to the <a data-legal="/legal/terms" target="_blank" rel="noopener noreferrer">Terms of Service</a> and <a data-legal="/legal/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.</p>
+                </div>
+                <p id="account-legal" class="settings-footnote account-legal" hidden>
+                  <a data-legal="/legal/terms" target="_blank" rel="noopener noreferrer">Terms</a> ·
+                  <a data-legal="/legal/privacy" target="_blank" rel="noopener noreferrer">Privacy</a> ·
+                  <a data-legal="/legal/refunds" target="_blank" rel="noopener noreferrer">Refunds</a> ·
+                  <a data-legal="/legal/acceptable-use" target="_blank" rel="noopener noreferrer">Acceptable use</a>
+                </p>
+                <div id="account-signed-in-actions" class="settings-actions" hidden>
+                  <button id="account-billing" class="settings-secondary" type="button" disabled>Manage billing</button>
+                  <button id="account-sync-billing" class="settings-secondary" type="button" disabled>Refresh plan &amp; usage</button>
+                  <button id="account-refresh" class="settings-secondary" type="button" disabled>Refresh models</button>
+                  <button id="account-disconnect" class="settings-secondary" type="button" disabled>Sign out</button>
+                </div>
+              </form>
             </div>
           </section>
         </div>
       </section>
 
-      <section id="timeline" class="timeline" role="tabpanel" aria-label="Conversation" aria-live="polite">
+      <section id="timeline" class="timeline" aria-label="Conversation" aria-live="polite">
         <div id="empty-state" class="empty-state">
-          <div class="empty-symbol" aria-hidden="true">↳</div>
-          <h1>What are we working on?</h1>
-          <p>Choose a model, then describe the task. OpenCode will ask before actions that need permission. Start in Orbit’s private workspace, or open a project from the app menu.</p>
-          <button id="empty-provider-button" class="quiet-action" type="button">Open Settings</button>
+          <img class="empty-symbol" src="assets/app-icon.png" alt="">
+          <h1 id="welcome-greeting">What are we working on?</h1>
+          <p>Ask anything, attach files, or let Orbit use your browser and desktop.</p>
+          <div id="prompt-suggestions" class="prompt-suggestions" role="list">
+            <button type="button" class="prompt-card" role="listitem" data-prompt="Help me write a clear, friendly email that ">
+              <strong>Write an email</strong><span>Clear, warm, and to the point</span>
+            </button>
+            <button type="button" class="prompt-card" role="listitem" data-prompt="Explain this to me simply, then go deeper: ">
+              <strong>Explain a topic</strong><span>Simple first, then the details</span>
+            </button>
+            <button type="button" class="prompt-card" role="listitem" data-prompt="Review this code, find bugs, and suggest fixes:&#10;&#10;```&#10;&#10;```">
+              <strong>Review code</strong><span>Find bugs and suggest fixes</span>
+            </button>
+            <button type="button" class="prompt-card" role="listitem" data-prompt="Make me a step-by-step plan for ">
+              <strong>Plan something</strong><span>Trips, launches, study, workouts</span>
+            </button>
+          </div>
         </div>
       </section>
+      <button id="scroll-bottom" class="scroll-bottom" type="button" aria-label="Scroll to latest message" title="Scroll to latest message" hidden>
+        <svg aria-hidden="true" viewBox="0 0 20 20"><path d="M10 4v12M5 11l5 5 5-5"/></svg>
+      </button>
 
       <div class="composer-wrap">
         <div id="attachment-list" class="attachment-list" aria-live="polite"></div>
@@ -151,31 +406,54 @@
           <textarea id="message-input" rows="1" placeholder="Message Orbit…" aria-label="Message Orbit"></textarea>
           <div class="composer-actions">
             <div class="composer-left">
-              <button id="attach-button" class="text-button" type="button">＋ Attach</button>
-              <button id="record-button" class="text-button record-button" type="button" aria-pressed="false">Record audio</button>
-              <label class="output-format-label" for="output-format">Create</label>
-              <select id="output-format" class="output-format" aria-label="Response format">
-                <option value="chat">Chat reply</option>
-                <option value="markdown">Markdown</option>
-                <option value="pdf">PDF-ready document</option>
-                <option value="slides">Slide deck</option>
-                <option value="svg">SVG illustration</option>
-              </select>
-              <span class="file-note">Text, PDF, image, audio, video · 20 MB total</span>
+              <button id="attach-button" class="composer-icon" type="button" aria-label="Attach files" title="Attach files (text, PDF, image, audio, video · 20 MB)">
+                <svg aria-hidden="true" viewBox="0 0 20 20"><path d="M15.5 9.5 10 15a3.5 3.5 0 0 1-5-5l6-6a2.3 2.3 0 0 1 3.3 3.3l-6 6a1.2 1.2 0 0 1-1.7-1.7L12 6"/></svg>
+              </button>
+              <button id="record-button" class="composer-icon record-button" type="button" aria-pressed="false" aria-label="Record audio" title="Record audio">
+                <svg aria-hidden="true" viewBox="0 0 20 20"><rect x="7.5" y="3" width="5" height="9" rx="2.5"/><path d="M4.8 9.5a5.2 5.2 0 0 0 10.4 0M10 14.7V17"/></svg>
+              </button>
+              <span class="file-note">Shift + Enter for a new line</span>
             </div>
             <div class="composer-right">
-              <button id="stop-button" class="stop-button" type="button" hidden>Stop</button>
-              <button id="send-button" class="send-button" type="submit" disabled>Send</button>
+              <button id="stop-button" class="stop-button" type="button" aria-label="Stop generating" title="Stop generating (Esc)" hidden>
+                <svg aria-hidden="true" viewBox="0 0 20 20"><rect x="6" y="6" width="8" height="8" rx="1.5"/></svg>
+              </button>
+              <button id="send-button" class="send-button" type="submit" aria-label="Send message" title="Send (Enter)" disabled>
+                <svg aria-hidden="true" viewBox="0 0 20 20"><path d="M10 16V4.5M5 9.5l5-5 5 5"/></svg>
+              </button>
             </div>
           </div>
           <input id="file-input" type="file" multiple accept=".txt,.md,.csv,.json,.yaml,.yml,.xml,.pdf,.mp3,.m4a,.wav,.ogg,.flac,.mp4,.mov,audio/webm,video/webm,image/*" hidden>
           <input id="history-file-input" type="file" accept=".json,.jsonl,application/json" hidden>
         </form>
-        <p class="safety-note">Files are sent to the selected model only when you send this message.</p>
+        <p class="safety-note">Orbit can make mistakes. Check important info. Files are sent only when you press Send.</p>
       </div>
+      <div id="drop-overlay" class="drop-overlay" hidden><p>Drop files to attach</p></div>
     </main>
   </div>
+
+  <dialog id="palette" class="palette" aria-label="Command palette">
+    <input id="palette-input" type="text" placeholder="Type a command or search chats…" aria-label="Search commands and chats" autocomplete="off">
+    <ul id="palette-list" class="palette-list" role="listbox" aria-label="Results"></ul>
+    <p class="palette-hint"><kbd>↑</kbd><kbd>↓</kbd> to move · <kbd>Enter</kbd> to open · <kbd>Esc</kbd> to close</p>
+  </dialog>
+
+  <dialog id="shortcuts" class="shortcuts" aria-labelledby="shortcuts-title">
+    <h2 id="shortcuts-title">Keyboard shortcuts</h2>
+    <dl>
+      <dt><kbd>Ctrl</kbd><kbd>K</kbd></dt><dd>Command palette</dd>
+      <dt><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>O</kbd></dt><dd>New chat</dd>
+      <dt><kbd>Ctrl</kbd><kbd>/</kbd></dt><dd>Show shortcuts</dd>
+      <dt><kbd>Enter</kbd></dt><dd>Send message</dd>
+      <dt><kbd>Shift</kbd><kbd>Enter</kbd></dt><dd>New line</dd>
+      <dt><kbd>↑</kbd></dt><dd>Edit last message (empty composer)</dd>
+      <dt><kbd>Esc</kbd></dt><dd>Stop generating</dd>
+      <dt><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>E</kbd></dt><dd>Export chat as Markdown</dd>
+    </dl>
+    <form method="dialog"><button class="primary-button" type="submit">Done</button></form>
+  </dialog>
   <script src="mobile-bridge.js"></script>
+  <script src="markdown.js"></script>
   <script src="chat.js"></script>
 </body>
 </html>
