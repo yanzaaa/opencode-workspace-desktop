@@ -7,7 +7,7 @@
   "main": "main.cjs",
   "scripts": {
     "start": "electron .",
-    "test": "node --test",
+    "test": "node --test test",
     "dist": "electron-builder --win nsis portable --publish never"
   },
   "devDependencies": {
@@ -16,7 +16,11 @@
     "opencode-windows-x64-baseline": "1.19.6"
   },
   "dependencies": {
-    "tree-kill": "1.2.2"
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "jsonc-parser": "^3.3.1",
+    "tree-kill": "1.2.2",
+    "yauzl": "^3.4.0",
+    "zod": "^3.25.0"
   },
   "overrides": {
     "minimatch": "^11.0.10",
@@ -33,8 +37,16 @@
       "main.cjs",
       "preload.cjs",
       "opencode-api.cjs",
+      "memory-import.cjs",
+      "custom-provider.cjs",
+      "orbit-account.cjs",
+      "github-mcp.cjs",
+      "github-mcp-proxy.cjs",
+      "computer-control.cjs",
+      "desktop-automation.ps1",
       "mobile-chat-server.cjs",
       "conversation-import.cjs",
+      "imported-history.cjs",
       "credential-vault.cjs",
       "opencode-runtime.cjs",
       "server-security.cjs",
@@ -42,8 +54,10 @@
       "chat.html",
       "chat.css",
       "chat.js",
-      "mobile-bridge.js"
+      "mobile-bridge.js",
+      "assets/app-icon.png"
     ],
+    "asarUnpack": ["desktop-automation.ps1"],
     "extraResources": [
       {
         "from": "node_modules/opencode-windows-x64-baseline/bin/opencode.exe",

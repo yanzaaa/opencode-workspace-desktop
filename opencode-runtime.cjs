@@ -10,7 +10,7 @@ function getOpenCodeEnvironment(
   userData,
   password,
   baseEnvironment = process.env,
-  bedrockCredentials = {}
+  providerCredentials = {}
 ) {
   const inherited = {};
   for (const name of [
@@ -45,10 +45,14 @@ function getOpenCodeEnvironment(
     'AWS_SESSION_TOKEN',
     'AWS_REGION',
     'AWS_DEFAULT_REGION',
-    'AWS_PROFILE'
+    'AWS_PROFILE',
+    'AWS_BEARER_TOKEN_BEDROCK',
+    'ORBIT_GITHUB_MCP_URL',
+    'ORBIT_ACCOUNT_PROXY_URL',
+    'ORBIT_COMPUTER_MCP_URL'
   ]) {
-    if (typeof bedrockCredentials[name] === 'string' && bedrockCredentials[name]) {
-      environment[name] = bedrockCredentials[name];
+    if (typeof providerCredentials[name] === 'string' && providerCredentials[name]) {
+      environment[name] = providerCredentials[name];
     }
   }
   return environment;

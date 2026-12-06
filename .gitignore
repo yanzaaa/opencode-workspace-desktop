@@ -2,6 +2,7 @@ node_modules/
 release/
 release-orbit/
 release-orbit-*/
+release-updated/
 dist/
 .env
 .env.*
@@ -10,3 +11,5 @@ dist/
 settings.json
 auth.json
 *.dpapi
+gateway/*.sqlite
+gateway/*.sqlite-*

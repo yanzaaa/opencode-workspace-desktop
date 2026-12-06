@@ -10,6 +10,7 @@ const ASSETS = new Map([
   ['/chat.html', ['chat.html', 'text/html; charset=utf-8']],
   ['/chat.css', ['chat.css', 'text/css; charset=utf-8']],
   ['/chat.js', ['chat.js', 'text/javascript; charset=utf-8']],
+  ['/assets/app-icon.png', ['assets/app-icon.png', 'image/png']],
   ['/mobile-bridge.js', ['mobile-bridge.js', 'text/javascript; charset=utf-8']]
 ]);
 

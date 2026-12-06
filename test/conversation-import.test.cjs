@@ -53,3 +53,20 @@ test('rejects invalid or empty exports instead of importing a misleading blank c
   assert.throws(() => parseConversationExport('not-json'), /valid Claude or Codex/);
   assert.throws(() => parseConversationExport('[]'), /No readable/);
 });
+
+test('imports Claude text blocks without importing tool content', () => {
+  const [conversation] = parseConversationExport(JSON.stringify([{
+    chat_messages: [{
+      sender: 'assistant',
+      text: '',
+      content: [{type: 'tool_use', text: 'private tool output'}, {type: 'text', text: 'Visible reply'}]
+    }]
+  }]));
+  assert.equal(conversation.messages[0].text, 'Visible reply');
+});
+
+test('does not silently drop conversations after the first thousand', () => {
+  const entry = {chat_messages: [{sender: 'human', text: 'Hi'}]};
+  assert.equal(parseConversationExport(JSON.stringify(Array(1001).fill(entry))).length, 1001);
+  assert.throws(() => parseConversationExport(JSON.stringify(Array(10001).fill(entry))), /10,000/);
+});

@@ -8,20 +8,17 @@
   <link rel="stylesheet" href="chat.css">
 </head>
 <body>
-  <!--
-  THESIS: A direct path from project context to model response, not a settings-first dashboard.
-  OWN-WORLD: Deep slate workbench, quiet dividers, readable system type, and one mint action color.
-  STORY: Choose a project chat, select an available model, attach supported files, and decide every permission request.
-  FIRST VIEWPORT: A narrow session rail at left; the active transcript, model control, composer, and status fill the rest.
-  FORM: Operate; extension of the existing OpenCode desktop surface.
-  -->
+  <div class="window-bar">
+    <button id="app-menu" class="window-menu" type="button" aria-label="Open Orbit menu" title="Open Orbit menu">☰</button>
+    <span>Orbit</span>
+  </div>
   <div class="app-shell">
     <aside class="sidebar" aria-label="Chat navigation">
       <div class="brand-row">
         <button id="mobile-sidebar-close" class="icon-button mobile-sidebar-close" type="button" aria-label="Close chat list" title="Close chat list">×</button>
-        <div class="brand-mark" aria-hidden="true">O</div>
+        <img class="brand-mark" src="assets/app-icon.png" alt="">
         <div class="brand-name">Orbit</div>
-        <button id="new-chat" class="icon-button" type="button" aria-label="New chat" title="New chat">+</button>
+        <button id="new-chat" class="icon-button new-chat-button" type="button" aria-label="New chat" title="New chat"><span aria-hidden="true">+</span></button>
       </div>
       <div class="project-label">PROJECT</div>
       <div id="project-path" class="project-path" title="Current workspace">Loading workspace…</div>
@@ -34,6 +31,8 @@
         <span>Imported chats</span>
         <button id="import-history" class="text-button" type="button">Import export</button>
       </div>
+      <button id="import-history-archive" class="text-button" type="button">Import Claude conversations ZIP</button>
+      <input id="history-filter" class="history-filter" type="search" placeholder="Search imported chats" aria-label="Search imported chats" autocomplete="off">
       <nav id="history-list" class="history-list" aria-label="Imported conversations"></nav>
       <div class="sidebar-bottom">
         <p>Provider keys and chat history stay on this device.</p>
@@ -44,9 +43,9 @@
     <main class="chat-main">
       <header class="topbar">
         <button id="mobile-sidebar-toggle" class="icon-button mobile-sidebar-toggle" type="button" aria-label="Open chat list" title="Open chat list">☰</button>
-        <nav class="view-tabs" role="tablist" aria-label="Workspace views">
-          <button id="tab-chat" class="view-tab" type="button" role="tab" aria-selected="true" aria-controls="timeline">Chat</button>
-          <button id="tab-settings" class="view-tab" type="button" role="tab" aria-selected="false" aria-controls="settings-view">Settings</button>
+        <nav class="view-tabs" aria-label="Workspace views">
+          <button id="tab-chat" class="view-tab" type="button" aria-current="page">Chat</button>
+          <button id="tab-code" class="view-tab" type="button">Code</button>
         </nav>
         <div class="active-title">
           <span class="connection-dot" aria-hidden="true"></span>
@@ -64,13 +63,56 @@
 
       <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
       <section id="permission-list" class="permission-list" aria-label="Permission requests" aria-live="polite"></section>
-      <section id="settings-view" class="settings-view" role="tabpanel" aria-labelledby="settings-title" hidden>
+      <section id="settings-view" class="settings-view" aria-labelledby="settings-title" hidden>
         <div class="settings-content">
           <div class="settings-page-header">
             <h1 id="settings-title">Settings</h1>
-            <p>The desktop and phone view share this Orbit install, its connected providers, and chat history—no second model sign-in needed. Phone access runs through this PC while Orbit is open; this is not cloud sync.</p>
+            <p>Manage your providers, local account and tools. Phone access is temporarily unavailable until a secure connection is supported; this is not cloud sync.</p>
           </div>
           <div id="settings-notice" class="settings-notice" role="status" aria-live="polite" hidden></div>
+
+          <section class="settings-section" aria-labelledby="bedrock-settings-title">
+            <div class="settings-copy">
+              <h2 id="bedrock-settings-title">Amazon Bedrock</h2>
+              <p>Paste your Bedrock API key and choose its AWS region. You do not need an AWS access key or profile.</p>
+              <p>Saved keys are protected locally. Model access and billing depend on your AWS account.</p>
+            </div>
+            <div class="settings-controls">
+              <div id="bedrock-status" class="settings-status" role="status">Loading Bedrock settings…</div>
+              <form id="bedrock-token-form" class="settings-form">
+                <label for="bedrock-token">Bedrock API key</label>
+                <input id="bedrock-token" type="password" maxlength="16384" autocomplete="new-password" placeholder="Paste your Bedrock API key" required>
+                <label for="bedrock-token-region">AWS region</label>
+                <input id="bedrock-token-region" maxlength="64" value="us-east-1" required>
+                <div class="settings-actions">
+                  <button class="settings-primary" type="submit">Connect Bedrock and restart</button>
+                  <button id="clear-bedrock-token" class="settings-secondary" type="button" disabled>Remove API key</button>
+                </div>
+                <p class="settings-footnote">Saving a key does not verify account access. Do not paste it into chat.</p>
+              </form>
+              <details class="settings-advanced">
+                <summary>Advanced: use an AWS profile or access keys instead</summary>
+                <form id="bedrock-form" class="settings-form">
+                  <label for="bedrock-profile">AWS profile (optional)</label>
+                  <input id="bedrock-profile" autocomplete="off" spellcheck="false" maxlength="128" placeholder="e.g. work">
+                  <div class="settings-or">Or use access keys</div>
+                  <label for="bedrock-access-key">AWS access key ID</label>
+                  <input id="bedrock-access-key" type="password" autocomplete="new-password" spellcheck="false" maxlength="2048">
+                  <label for="bedrock-secret-key">AWS secret access key</label>
+                  <input id="bedrock-secret-key" type="password" autocomplete="new-password" spellcheck="false" maxlength="8192">
+                  <label for="bedrock-session-token">AWS session token (optional)</label>
+                  <input id="bedrock-session-token" type="password" autocomplete="new-password" spellcheck="false" maxlength="16384">
+                  <label for="bedrock-region">AWS region</label>
+                  <input id="bedrock-region" autocomplete="off" spellcheck="false" maxlength="64" value="us-east-1" required>
+                  <div class="settings-actions">
+                    <button class="settings-primary" type="submit">Save Bedrock settings and restart</button>
+                    <button id="clear-bedrock-settings" class="settings-secondary" type="button" disabled>Remove saved Bedrock settings</button>
+                  </div>
+                  <p class="settings-footnote">A Bedrock API key takes precedence. Remove it above before switching methods.</p>
+                </form>
+              </details>
+            </div>
+          </section>
 
           <section class="settings-section" aria-labelledby="provider-settings-title">
             <div class="settings-copy">
@@ -93,31 +135,61 @@
             </div>
           </section>
 
-          <section class="settings-section" aria-labelledby="bedrock-settings-title">
+          <section class="settings-section" aria-labelledby="custom-provider-title">
             <div class="settings-copy">
-              <h2 id="bedrock-settings-title">Amazon Bedrock</h2>
-              <p>Use an AWS profile or static AWS access key pair. Orbit encrypts these settings with Windows credential protection and passes them only to its OpenCode process.</p>
-              <p>Bedrock access, model availability, region, and AWS billing are controlled by your AWS account.</p>
+              <h2 id="custom-provider-title">Open LLM / compatible provider</h2>
+              <p>Connect an OpenAI-compatible server, including BentoML OpenLLM. Start the server separately and enter its model ID.</p>
+              <p>Your key will be sent to the endpoint you enter. Only use an endpoint you trust.</p>
+            </div>
+            <form id="custom-provider-form" class="settings-form">
+              <label for="custom-provider-url">API base URL</label>
+              <input id="custom-provider-url" type="url" required value="http://localhost:3000/v1" autocomplete="off">
+              <label for="custom-provider-models">Model IDs (comma-separated)</label>
+              <input id="custom-provider-models" required placeholder="model-id, another-model-id" autocomplete="off">
+              <label for="custom-provider-key">API key (optional for local servers)</label>
+              <input id="custom-provider-key" type="password" maxlength="16384" autocomplete="new-password">
+              <button class="settings-primary" type="submit">Save custom provider and restart</button>
+            </form>
+          </section>
+
+          <section class="settings-section" aria-labelledby="memory-title">
+            <div class="settings-copy">
+              <h2 id="memory-title">Claude memory documents</h2>
+              <p>Import a Claude memory ZIP to this PC. Documents are encrypted locally; they are not chat history and are not sent to a model automatically.</p>
+              <p>Review a document, then explicitly add it to your message. It is sent only when you press Send.</p>
+            </div>
+            <div class="settings-form">
+              <button id="memory-import" class="settings-secondary" type="button">Import memory ZIP</button>
+              <label for="memory-collection">Collection</label>
+              <select id="memory-collection" disabled><option value="">No collections imported</option></select>
+              <label for="memory-document">Document</label>
+              <select id="memory-document" disabled><option value="">Select a collection</option></select>
+              <button id="memory-preview-button" class="settings-secondary" type="button" disabled>Review document</button>
+              <textarea id="memory-preview" rows="10" readonly hidden aria-label="Memory document preview"></textarea>
+              <div class="settings-actions">
+                <button id="memory-use" class="settings-primary" type="button" disabled>Add reviewed document to message</button>
+                <button id="memory-delete" class="settings-secondary" type="button" disabled>Delete collection</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="settings-section" aria-labelledby="github-settings-title">
+            <div class="settings-copy">
+              <h2 id="github-settings-title">GitHub (read-only)</h2>
+              <p>Connect GitHub's hosted MCP server to read repositories, issues, and pull requests. Create a token with access only to the repositories you choose.</p>
+              <p>The connection is read-only, but other OpenCode tools can still modify files. Repository data may be sent to your selected model.</p>
             </div>
             <div class="settings-controls">
-              <div id="bedrock-status" class="settings-status" role="status">Loading Bedrock settings…</div>
-              <form id="bedrock-form" class="settings-form">
-                <label for="bedrock-profile">AWS profile (optional)</label>
-                <input id="bedrock-profile" autocomplete="off" spellcheck="false" maxlength="128" placeholder="e.g. work">
-                <div class="settings-or">Or use access keys</div>
-                <label for="bedrock-access-key">AWS access key ID</label>
-                <input id="bedrock-access-key" type="password" autocomplete="new-password" spellcheck="false" maxlength="2048">
-                <label for="bedrock-secret-key">AWS secret access key</label>
-                <input id="bedrock-secret-key" type="password" autocomplete="new-password" spellcheck="false" maxlength="8192">
-                <label for="bedrock-session-token">AWS session token (optional)</label>
-                <input id="bedrock-session-token" type="password" autocomplete="new-password" spellcheck="false" maxlength="16384">
-                <label for="bedrock-region">AWS region</label>
-                <input id="bedrock-region" autocomplete="off" spellcheck="false" maxlength="64" value="us-east-1" required>
+              <div id="github-status" class="settings-status" role="status">Loading GitHub settings…</div>
+              <form id="github-form" class="settings-form">
+                <button id="github-token-page" class="settings-secondary" type="button">Create a GitHub token</button>
+                <label for="github-token">GitHub personal access token</label>
+                <input id="github-token" type="password" maxlength="16384" autocomplete="new-password" required>
                 <div class="settings-actions">
-                  <button class="settings-primary" type="submit">Save Bedrock settings and restart</button>
-                  <button id="clear-bedrock-settings" class="settings-secondary" type="button" disabled>Remove saved Bedrock settings</button>
+                  <button class="settings-primary" type="submit">Save GitHub connection and restart</button>
+                  <button id="clear-github" class="settings-secondary" type="button" disabled>Remove connection</button>
                 </div>
-                <p class="settings-footnote">Use either a profile or the complete access-key pair. A Bedrock bearer token can be added under Model providers as an API key.</p>
+                <p class="settings-footnote">The token is encrypted locally and is not included in the installer. Saving does not verify access.</p>
               </form>
             </div>
           </section>
@@ -125,23 +197,78 @@
           <section class="settings-section" aria-labelledby="tools-settings-title">
             <div class="settings-copy">
               <h2 id="tools-settings-title">MCP servers, browser, and desktop</h2>
-              <p>Configure optional MCP servers, skills, and plugins in OpenCode. Browser and Windows desktop-control servers are not bundled with Orbit; install and review each server before enabling it.</p>
-              <p>Desktop-control tools can act as your signed-in Windows user. They are not sandboxed. Keep OpenCode’s per-action permission prompts enabled.</p>
+              <p>Enable the bundled Windows computer tools to use your browser and desktop with mouse, keyboard, screen capture, and window inspection. Choose how much approval to require.</p>
+              <p>Tools act as your signed-in Windows user and are not sandboxed. Screen and window content can be sent to your model. Other OpenCode tools and MCP servers have separate permissions.</p>
             </div>
-            <div class="settings-controls settings-actions">
-              <button id="settings-open-advanced" class="settings-secondary" type="button">Open provider and MCP manager</button>
-              <button id="settings-open-config" class="settings-secondary" type="button">Open skills and plugin settings</button>
+            <div class="settings-controls">
+              <div id="computer-status" class="settings-status" role="status">Loading computer control status…</div>
+              <label for="computer-mode">Computer control level</label>
+              <select id="computer-mode" disabled>
+                <option value="ask">Ask before every action</option>
+                <option value="observe">Allow screen reading; ask before actions</option>
+                <option value="auto">Allow all actions automatically</option>
+              </select>
+              <p class="settings-footnote">The selected level stays active across restarts. Disabling control resets it to ask.</p>
+              <label class="computer-animation">
+                <input id="computer-animate" type="checkbox" disabled>
+                Animate cursor movement and typing
+              </label>
+              <p class="settings-footnote">This slows physical actions for visibility. Accessibility actions may not move the cursor or type character by character.</p>
+              <div class="settings-actions">
+                <button id="computer-enable" class="settings-primary" type="button" disabled>Enable browser and desktop control</button>
+                <button id="computer-disable" class="settings-secondary" type="button" disabled>Disable control</button>
+              </div>
+              <div class="settings-actions">
+                <button id="settings-open-advanced" class="settings-secondary" type="button">Open provider and MCP manager</button>
+                <button id="settings-open-config" class="settings-secondary" type="button">Open skills and plugin settings</button>
+              </div>
+            </div>
+          </section>
+          <section class="settings-section" aria-labelledby="account-settings-title">
+            <div class="settings-copy">
+              <h2 id="account-settings-title">Orbit account (experimental)</h2>
+              <p>Sign in to an Orbit service configured by its operator. The service must be set up before this will connect.</p>
+              <p>Only enter your password for a Supabase project and Orbit gateway you trust. Your session is encrypted on this device.</p>
+            </div>
+            <div class="settings-controls">
+              <div id="account-status" class="settings-status" role="status">Loading account settings…</div>
+              <div id="account-usage" class="settings-status" role="status" hidden></div>
+              <form id="account-form" class="settings-form">
+                <label for="account-project">Supabase project URL</label>
+                <input id="account-project" type="url" autocomplete="off" placeholder="https://project.supabase.co" required>
+                <label for="account-publishable-key">Supabase publishable key</label>
+                <input id="account-publishable-key" autocomplete="off" spellcheck="false" maxlength="512" placeholder="sb_publishable_…" required>
+                <label for="account-gateway">Orbit gateway URL</label>
+                <input id="account-gateway" type="url" autocomplete="off" placeholder="https://service.example/v1" required>
+                <label for="account-email">Email</label>
+                <input id="account-email" type="email" autocomplete="off" maxlength="320" required>
+                <label for="account-password">Password</label>
+                <input id="account-password" type="password" autocomplete="new-password" maxlength="1024" required>
+                <div class="settings-actions">
+                  <button class="settings-primary" type="submit">Sign in and restart</button>
+                  <button id="account-signup" class="settings-secondary" type="button">Create account</button>
+                  <button id="account-disconnect" class="settings-secondary" type="button" disabled>Disconnect this device</button>
+                </div>
+                <div class="settings-actions">
+                  <button id="account-checkout" class="settings-secondary" type="button" disabled>Open test checkout</button>
+                  <button id="account-billing" class="settings-secondary" type="button" disabled>Manage test subscription</button>
+                  <button id="account-refresh" class="settings-secondary" type="button" disabled>Refresh account models</button>
+                  <button id="account-usage-button" class="settings-secondary" type="button" disabled>Check usage</button>
+                  <button id="account-sync-billing" class="settings-secondary" type="button" disabled>Sync test subscription</button>
+                </div>
+                <p class="settings-footnote">Creating an account may require email confirmation. Disconnect removes this device's session but does not revoke other sessions.</p>
+                <p class="settings-footnote">Billing is experimental and accepts Stripe test mode only; do not make real payments.</p>
+              </form>
             </div>
           </section>
         </div>
       </section>
 
-      <section id="timeline" class="timeline" role="tabpanel" aria-label="Conversation" aria-live="polite">
+      <section id="timeline" class="timeline" aria-label="Conversation" aria-live="polite">
         <div id="empty-state" class="empty-state">
-          <div class="empty-symbol" aria-hidden="true">↳</div>
+          <img class="empty-symbol" src="assets/app-icon.png" alt="">
           <h1>What are we working on?</h1>
-          <p>Choose a model, then describe the task. OpenCode will ask before actions that need permission. Start in Orbit’s private workspace, or open a project from the app menu.</p>
-          <button id="empty-provider-button" class="quiet-action" type="button">Open Settings</button>
+          <p>Choose a model, then describe the task. OpenCode may run tools without prompting depending on its permissions. Start in Orbit’s private workspace, or open a project from the app menu.</p>
         </div>
       </section>
 
@@ -153,14 +280,6 @@
             <div class="composer-left">
               <button id="attach-button" class="text-button" type="button">＋ Attach</button>
               <button id="record-button" class="text-button record-button" type="button" aria-pressed="false">Record audio</button>
-              <label class="output-format-label" for="output-format">Create</label>
-              <select id="output-format" class="output-format" aria-label="Response format">
-                <option value="chat">Chat reply</option>
-                <option value="markdown">Markdown</option>
-                <option value="pdf">PDF-ready document</option>
-                <option value="slides">Slide deck</option>
-                <option value="svg">SVG illustration</option>
-              </select>
               <span class="file-note">Text, PDF, image, audio, video · 20 MB total</span>
             </div>
             <div class="composer-right">

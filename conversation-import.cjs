@@ -5,6 +5,7 @@ function textFromContent(content) {
   if (Array.isArray(content)) {
     return content.map(part => {
       if (typeof part === 'string') return part;
+      if (part?.type && !['text', 'input_text', 'output_text'].includes(part.type)) return '';
       if (typeof part?.text === 'string') return part.text;
       if (typeof part?.content === 'string') return part.content;
       return '';
@@ -27,7 +28,7 @@ function normalizeMessage(message) {
     : role === 'assistant' ? 'assistant' : null;
   if (!type) return null;
   const raw = payload || message.message || message;
-  const text = textFromContent(raw.text ?? raw.content ?? raw.message ?? raw.message?.content);
+  const text = textFromContent(raw.text) || textFromContent(raw.content ?? raw.message ?? raw.message?.content);
   if (!text.trim()) return null;
   return {
     id: String(raw.uuid || raw.id || randomUUID()),
@@ -68,16 +69,21 @@ function parseConversationExport(source) {
   if (!conversations) {
     throw new Error('This export does not contain a conversations list.');
   }
-  const imported = conversations.slice(0, 1000).map((conversation, index) => {
+  if (conversations.length > 10000) throw new Error('This export exceeds the 10,000 conversation import limit.');
+  const imported = conversations.map((conversation, index) => {
     if (!conversation || typeof conversation !== 'object') return null;
     const messages = messagesFromConversation(conversation)
       .map(normalizeMessage)
       .filter(Boolean);
-    if (!messages.length) return null;
+    if (!messages.length && !Array.isArray(conversation.chat_messages)) return null;
     return {
       title: String(conversation.name || conversation.title || `Imported chat ${index + 1}`)
         .slice(0, 240),
       createdAt: conversation.created_at || conversation.create_time || null,
+      updatedAt: conversation.updated_at || conversation.update_time || null,
+      sourceId: Array.isArray(conversation.chat_messages) && typeof conversation.uuid === 'string'
+        ? `claude:${conversation.uuid}` : null,
+      originalMessageCount: messagesFromConversation(conversation).length,
       messages
     };
   }).filter(Boolean);

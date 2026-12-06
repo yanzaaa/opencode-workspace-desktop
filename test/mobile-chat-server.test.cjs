@@ -48,6 +48,10 @@ test('requires per-run authentication before serving mobile chat', async t => {
   assert.equal(page.status, 200);
   assert.match(await page.text(), /mobile-bridge\.js/);
   assert.equal(page.headers.get('x-frame-options'), 'DENY');
+  assert.equal((await fetch(`${origin}/assets/app-icon.png`)).status, 401);
+  const icon = await fetch(`${origin}/assets/app-icon.png`, {headers: {Authorization: authorization}});
+  assert.equal(icon.status, 200);
+  assert.equal(icon.headers.get('content-type'), 'image/png');
 });
 
 test('serves project data and rejects requests from another web origin', async t => {

@@ -4,6 +4,8 @@ const supportedMediaTypes = new Set([
 ]);
 
 function createOpenCodeApi({getOrigin, getPassword, projectPath, fetchImpl = fetch}) {
+  const selectedModels = new Map();
+  const pendingPrompts = new Map();
   async function request(route, options = {}) {
     const headers = {
       Authorization: `Basic ${Buffer.from(`opencode:${getPassword()}`).toString('base64')}`
@@ -24,7 +26,8 @@ function createOpenCodeApi({getOrigin, getPassword, projectPath, fetchImpl = fet
       try {
         payload = JSON.parse(text);
       } catch {
-        payload = {message: text};
+        if (response.ok) throw new Error('OpenCode returned an unexpected response.');
+        payload = {message: `OpenCode request failed (HTTP ${response.status}).`};
       }
     }
     if (!response.ok) {
@@ -37,7 +40,11 @@ function createOpenCodeApi({getOrigin, getPassword, projectPath, fetchImpl = fet
     if (typeof sessionId !== 'string' || !sessionId || sessionId.length > 128) {
       throw new Error('A valid chat session is required.');
     }
-    return `/api/session/${encodeURIComponent(sessionId)}${suffix}`;
+    return `/session/${encodeURIComponent(sessionId)}${suffix}`;
+  }
+
+  function projectRoute(route) {
+    return `${route}?${new URLSearchParams({directory: projectPath})}`;
   }
 
   function modelReference(model) {
@@ -67,13 +74,13 @@ function createOpenCodeApi({getOrigin, getPassword, projectPath, fetchImpl = fet
       if (totalBytes > 20 * 1024 * 1024) {
         throw new Error('Attachments must total 20 MB or less.');
       }
-      return {uri: file.uri, name: file.name, source: {type: 'inline'}};
+      return {type: 'file', url: file.uri, filename: file.name, mime};
     });
   }
 
   return {
     async listProviders() {
-      const result = await request('/api/provider');
+      const result = await request(projectRoute('/provider'));
       const payload = result?.data && !Array.isArray(result.data) ? result.data : result;
       const source = Array.isArray(payload?.all) ? payload.all
         : Array.isArray(payload?.data) ? payload.data
@@ -91,51 +98,49 @@ function createOpenCodeApi({getOrigin, getPassword, projectPath, fetchImpl = fet
     },
 
     async listModels() {
-      const [models, providers] = await Promise.all([
-        request('/api/model'),
-        this.listProviders()
-      ]);
-      const providerIds = new Set(providers.connectedProviderIDs.length
-        ? providers.connectedProviderIDs
-        : providers.providers.map(provider => provider.id));
-      const providerNames = new Map(providers.providers.map(provider => [provider.id, provider.name]));
-      return (models?.data || [])
-        .filter(model => model.type === 'chat' && model.providerID &&
-          providerIds.has(model.providerID) &&
-          model.enabled !== false && model.status !== 'disabled')
-        .map(model => ({
-          id: model.id || model.modelID,
-          providerID: model.providerID,
-          name: model.name || model.modelID || model.id,
-          providerName: providerNames.get(model.providerID) || model.providerID,
-          variants: model.variants || {}
-        }))
-        .filter(model => typeof model.id === 'string' && model.id.length > 0);
+      const result = await request(projectRoute('/provider'));
+      if (!Array.isArray(result?.all) || !Array.isArray(result?.connected)) {
+        throw new Error('OpenCode returned an invalid provider catalog.');
+      }
+      const connected = new Set(result.connected);
+      return result.all.filter(provider => connected.has(provider.id)).flatMap(provider =>
+        Object.values(provider.models || {})
+          .filter(model => model.id && model.status !== 'deprecated' && model.status !== 'disabled' &&
+            model.capabilities?.output?.text !== false)
+          .map(model => ({
+            id: model.id,
+            providerID: provider.id,
+            name: model.name || model.id,
+            providerName: provider.name || provider.id,
+            variants: model.variants || {}
+          })));
     },
 
     async listSessions() {
-      const query = new URLSearchParams({
-        limit: '100',
-        order: 'desc',
-        directory: projectPath
-      });
-      const result = await request(`/api/session?${query}`);
-      return result?.data || [];
+      const result = await request(projectRoute('/session'));
+      if (!Array.isArray(result)) throw new Error('OpenCode returned an invalid session list.');
+      return result;
     },
 
     async createSession(model) {
-      const body = {
-        title: 'New chat',
-        location: {directory: projectPath}
-      };
-      if (model) body.model = modelReference(model);
-      const result = await request('/api/session', {method: 'POST', body});
-      return result.data;
+      const result = await request(projectRoute('/session'), {method: 'POST', body: {}});
+      if (model) {
+        const selected = modelReference(model);
+        selectedModels.set(result.id, selected);
+        return {...result, model: selected};
+      }
+      return result;
     },
 
     async getMessages(sessionId) {
-      const result = await request(`${sessionRoute(sessionId, '/message')}?limit=100&order=asc`);
-      return result?.data || [];
+      const result = await request(projectRoute(sessionRoute(sessionId, '/message')));
+      if (!Array.isArray(result)) throw new Error('OpenCode returned invalid messages.');
+      return result.map(({info, parts}) => ({
+        ...info,
+        type: info.role,
+        parts,
+        error: info.error?.data || info.error
+      }));
     },
 
     async sendPrompt(sessionId, input) {
@@ -145,42 +150,63 @@ function createOpenCodeApi({getOrigin, getPassword, projectPath, fetchImpl = fet
       const text = input.text.trim();
       const files = promptFiles(input.files || []);
       if (!text && files.length === 0) throw new Error('Write a message or attach a supported file.');
-      return request(sessionRoute(sessionId, '/prompt'), {
+      if (pendingPrompts.has(sessionId)) throw new Error('This chat already has a message running.');
+      const model = input.model ? modelReference(input.model) : selectedModels.get(sessionId);
+      if (!model) throw new Error('Select an available model before sending a message.');
+      selectedModels.set(sessionId, model);
+      const promise = request(projectRoute(sessionRoute(sessionId, '/message')), {
         method: 'POST',
-        body: {text, files},
-        timeoutMs: 30000
+        body: {
+          model: {providerID: model.providerID, modelID: model.id},
+          parts: [...(text ? [{type: 'text', text}] : []), ...files]
+        },
+        timeoutMs: 600000
       });
+      pendingPrompts.set(sessionId, promise.then(() => null, error => error));
     },
 
     async waitForSession(sessionId) {
-      return request(`/api/experimental/session/${encodeURIComponent(sessionId)}/wait`, {
-        method: 'POST',
-        timeoutMs: 600000
-      });
+      sessionRoute(sessionId);
+      const pending = pendingPrompts.get(sessionId);
+      if (!pending) throw new Error('No message is running in this chat.');
+      try {
+        const error = await pending;
+        if (error) throw error;
+      } finally {
+        pendingPrompts.delete(sessionId);
+      }
     },
 
     async listPermissions(sessionId) {
-      const result = await request(sessionRoute(sessionId, '/permission'));
-      return result?.data || [];
+      sessionRoute(sessionId);
+      const result = await request(projectRoute('/permission'));
+      if (!Array.isArray(result)) throw new Error('OpenCode returned invalid permissions.');
+      return result.filter(item => item.sessionID === sessionId).map(item => ({
+        ...item, action: item.permission, resources: item.patterns
+      }));
     },
 
     async replyPermission(sessionId, requestId, reply) {
       if (!['once', 'reject'].includes(reply)) throw new Error('Unsupported permission response.');
-      return request(sessionRoute(
-        sessionId,
-        `/permission/${encodeURIComponent(requestId)}/reply`
-      ), {method: 'POST', body: {reply}});
+      sessionRoute(sessionId);
+      if (typeof requestId !== 'string' || !requestId || requestId.length > 128) {
+        throw new Error('A valid permission request is required.');
+      }
+      const permissions = await this.listPermissions(sessionId);
+      if (!permissions.some(item => item.id === requestId)) {
+        throw new Error('This permission request is no longer pending in the selected chat.');
+      }
+      return request(projectRoute(`/permission/${encodeURIComponent(requestId)}/reply`),
+        {method: 'POST', body: {reply}});
     },
 
     async setModel(sessionId, model) {
-      return request(sessionRoute(sessionId, '/model'), {
-        method: 'POST',
-        body: {model: modelReference(model)}
-      });
+      sessionRoute(sessionId);
+      selectedModels.set(sessionId, modelReference(model));
     },
 
     async interrupt(sessionId) {
-      return request(sessionRoute(sessionId, '/interrupt'), {method: 'POST'});
+      return request(projectRoute(sessionRoute(sessionId, '/abort')), {method: 'POST'});
     }
   };
 }
