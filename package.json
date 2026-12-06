@@ -22,7 +22,7 @@
     "dist": "electron-builder --win nsis portable --publish never"
   },
   "devDependencies": {
-    "electron": "45.6.0",
+    "electron": "45.6.1",
     "electron-builder": "26.18.0",
     "opencode-windows-x64-baseline": "1.19.6"
   },
