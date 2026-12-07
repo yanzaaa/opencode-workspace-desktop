@@ -1875,9 +1875,9 @@ function planPrice(plan) {
 
 function planAllowance(plan) {
   if (plan.mode === 'payment') {
-    return plan.credits ? `${plan.credits.toLocaleString()} requests that never expire` : 'One-time request pack';
+    return plan.credits ? `${plan.credits.toLocaleString()} credits that never expire` : 'One-time credit pack';
   }
-  return plan.dailyLimit ? `${plan.dailyLimit.toLocaleString()} requests a day` : 'Higher daily limits';
+  return plan.dailyLimit ? `${plan.dailyLimit.toLocaleString()} credits a day` : 'Higher daily limits';
 }
 
 function renderAccountPlans() {
@@ -1891,7 +1891,7 @@ function renderAccountPlans() {
   const cards = [];
   if (catalog.free) {
     cards.push({name: 'Free', price: formatMoney(0, catalog.plans[0].currency), cadence: '',
-      allowance: `${catalog.free.dailyLimit.toLocaleString()} requests a day`, description: 'Try Orbit with no card.',
+      allowance: `${catalog.free.dailyLimit.toLocaleString()} credits a day`, description: 'Try Orbit with no card.',
       current: accountView.configured && usage && !usage.subscribed});
   }
   for (const plan of catalog.plans) {
@@ -1969,7 +1969,7 @@ function renderAccountUsage(usage) {
   const label = usage.plan?.name || (usage.subscribed ? 'Paid plan' : 'Free');
   document.getElementById('account-usage-plan').textContent = label;
   document.getElementById('account-usage-count').textContent =
-    `${usage.used.toLocaleString()} of ${usage.limit.toLocaleString()} today`;
+    `${Math.min(usage.used, usage.limit).toLocaleString()} of ${usage.limit.toLocaleString()} credits today`;
   const ratio = Math.min(1, usage.used / usage.limit);
   const meter = document.getElementById('account-usage-meter');
   meter.style.transform = `scaleX(${Math.round(ratio * 100) / 100})`;
@@ -1977,7 +1977,7 @@ function renderAccountUsage(usage) {
   const credits = usage.credits
     ? `${usage.credits.toLocaleString()} pack credits left — used automatically after the daily allowance.`
     : ratio >= 1 ? 'Daily allowance used. It resets at midnight UTC, or upgrade below to keep going.'
-      : 'Resets daily at midnight UTC.';
+      : 'Resets daily at midnight UTC. A quick reply uses about one credit; long or coding-heavy replies on bigger models use more.';
   document.getElementById('account-usage-detail').textContent = credits;
   container.hidden = false;
   renderAccountPlans();
