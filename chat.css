@@ -927,3 +927,27 @@ kbd { padding: 1px 5px; border: 1px solid var(--line-control); border-bottom-wid
   .message[data-print-target] .message-actions, .scroll-bottom, .drop-overlay { display: none !important; }
   .message[data-print-target] .code-block, .message[data-print-target] .md-table { border-color: #ccc; background: #fff; }
 }.prompt-card { align-items: flex-start; text-align: left; }
+
+/* Plan grid: three subscriptions over two packs, no orphan cards */
+.account-plans { container-type: inline-size; }
+.account-plan-list { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.account-plan { grid-column: span 2; }
+.account-plan[data-pack="true"] { grid-column: span 3; }
+@container (max-width: 440px) {
+  .account-plan-list { grid-template-columns: minmax(0, 1fr); }
+  .account-plan, .account-plan[data-pack="true"] { grid-column: auto; }
+}
+
+/* Narrow toolbar: identity row, then working controls */
+@media (max-width: 700px) {
+  .topbar { display: flex; flex-wrap: wrap; align-items: center; row-gap: 8px; column-gap: 6px; }
+  .mobile-sidebar-toggle { order: 1; }
+  .active-title { order: 2; flex: 1 1 0; min-width: 0; justify-content: flex-start; }
+  .theme-toggle { order: 3; }
+  .topbar-action { order: 4; }
+  .view-tabs { order: 5; flex: none; }
+  .model-controls { order: 6; flex: 1 1 0; width: auto; min-width: 0; }
+}
+/* Signed out: the sign-in form leads, plans follow as context */
+.settings-controls:has(#account-credentials:not([hidden])) { display: flex; flex-direction: column; }
+.settings-controls:has(#account-credentials:not([hidden])) .account-plans { order: 2; margin: 18px 0 0; }

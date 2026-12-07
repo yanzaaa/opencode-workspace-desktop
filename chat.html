@@ -84,9 +84,70 @@
         <div class="settings-content">
           <div class="settings-page-header">
             <h1 id="settings-title">Settings</h1>
-            <p>Manage your providers, local account and tools. Phone access is temporarily unavailable until a secure connection is supported; this is not cloud sync.</p>
+            <p>Your account, preferences and connected tools, all in one place.</p>
           </div>
           <div id="settings-notice" class="settings-notice" role="status" aria-live="polite" hidden></div>
+
+          <section class="settings-section" aria-labelledby="account-settings-title">
+            <div class="settings-copy">
+              <h2 id="account-settings-title">Orbit account</h2>
+              <p id="account-intro">Sign in to an Orbit service configured by its operator. The service must be set up before this will connect.</p>
+              <p id="account-trust">Only enter your password for a Supabase project and Orbit gateway you trust. Your session is encrypted on this device.</p>
+            </div>
+            <div class="settings-controls">
+              <div id="account-status" class="settings-status" role="status">Loading account settings…</div>
+              <div id="account-usage" class="account-usage" role="status" hidden>
+                <div class="account-usage-head">
+                  <strong id="account-usage-plan">Free</strong>
+                  <span id="account-usage-count"></span>
+                </div>
+                <div class="account-meter" aria-hidden="true"><span id="account-usage-meter"></span></div>
+                <p id="account-usage-detail"></p>
+              </div>
+              <div id="account-plans" class="account-plans" hidden>
+                <div class="account-plans-head">
+                  <h3>Plans</h3>
+                  <span id="account-plans-mode" class="account-plans-mode" hidden>Test mode · no real charges</span>
+                </div>
+                <div id="account-plan-list" class="account-plan-list"></div>
+                <p class="settings-footnote">Payments are handled securely by Stripe. Cancel or change a subscription anytime with Manage billing. Requests beyond your daily allowance use pack credits, which never expire.</p>
+              </div>
+              <form id="account-form" class="settings-form">
+                <div id="account-service-fields" class="settings-form">
+                  <label for="account-project">Supabase project URL</label>
+                  <input id="account-project" type="url" autocomplete="off" placeholder="https://project.supabase.co" required>
+                  <label for="account-publishable-key">Supabase publishable key</label>
+                  <input id="account-publishable-key" autocomplete="off" spellcheck="false" maxlength="512" placeholder="sb_publishable_…" required>
+                  <label for="account-gateway">Orbit gateway URL</label>
+                  <input id="account-gateway" type="url" autocomplete="off" placeholder="https://service.example/v1" required>
+                </div>
+                <div id="account-credentials" class="settings-form">
+                  <label for="account-email">Email</label>
+                  <input id="account-email" type="email" autocomplete="email" maxlength="320" required>
+                  <label for="account-password">Password</label>
+                  <input id="account-password" type="password" autocomplete="current-password" maxlength="1024" required>
+                  <div class="settings-actions">
+                    <button class="settings-primary" type="submit">Sign in</button>
+                    <button id="account-signup" class="settings-secondary" type="button">Create account</button>
+                  </div>
+                  <p class="settings-footnote">New accounts may need to confirm their email before signing in.</p>
+                  <p id="account-consent" class="settings-footnote" hidden>By creating an account or signing in, you agree to the <a data-legal="/legal/terms" target="_blank" rel="noopener noreferrer">Terms of Service</a> and <a data-legal="/legal/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.</p>
+                </div>
+                <p id="account-legal" class="settings-footnote account-legal" hidden>
+                  <a data-legal="/legal/terms" target="_blank" rel="noopener noreferrer">Terms</a> ·
+                  <a data-legal="/legal/privacy" target="_blank" rel="noopener noreferrer">Privacy</a> ·
+                  <a data-legal="/legal/refunds" target="_blank" rel="noopener noreferrer">Refunds</a> ·
+                  <a data-legal="/legal/acceptable-use" target="_blank" rel="noopener noreferrer">Acceptable use</a>
+                </p>
+                <div id="account-signed-in-actions" class="settings-actions" hidden>
+                  <button id="account-billing" class="settings-secondary" type="button" disabled>Manage billing</button>
+                  <button id="account-sync-billing" class="settings-secondary" type="button" disabled>Refresh plan &amp; usage</button>
+                  <button id="account-refresh" class="settings-secondary" type="button" disabled>Refresh models</button>
+                  <button id="account-disconnect" class="settings-secondary" type="button" disabled>Sign out</button>
+                </div>
+              </form>
+            </div>
+          </section>
 
           <section class="settings-section" aria-labelledby="personalize-title">
             <div class="settings-copy">
@@ -310,66 +371,6 @@
                   <p class="settings-footnote">Your credentials stay on this device. Sign in to Gmail and Drive separately after restarting.</p>
                 </form>
               </details>
-            </div>
-          </section>
-          <section class="settings-section" aria-labelledby="account-settings-title">
-            <div class="settings-copy">
-              <h2 id="account-settings-title">Orbit account</h2>
-              <p id="account-intro">Sign in to an Orbit service configured by its operator. The service must be set up before this will connect.</p>
-              <p id="account-trust">Only enter your password for a Supabase project and Orbit gateway you trust. Your session is encrypted on this device.</p>
-            </div>
-            <div class="settings-controls">
-              <div id="account-status" class="settings-status" role="status">Loading account settings…</div>
-              <div id="account-usage" class="account-usage" role="status" hidden>
-                <div class="account-usage-head">
-                  <strong id="account-usage-plan">Free</strong>
-                  <span id="account-usage-count"></span>
-                </div>
-                <div class="account-meter" aria-hidden="true"><span id="account-usage-meter"></span></div>
-                <p id="account-usage-detail"></p>
-              </div>
-              <div id="account-plans" class="account-plans" hidden>
-                <div class="account-plans-head">
-                  <h3>Plans</h3>
-                  <span id="account-plans-mode" class="account-plans-mode" hidden>Test mode · no real charges</span>
-                </div>
-                <div id="account-plan-list" class="account-plan-list"></div>
-                <p class="settings-footnote">Payments are handled securely by Stripe. Cancel or change a subscription anytime with Manage billing. Requests beyond your daily allowance use pack credits, which never expire.</p>
-              </div>
-              <form id="account-form" class="settings-form">
-                <div id="account-service-fields" class="settings-form">
-                  <label for="account-project">Supabase project URL</label>
-                  <input id="account-project" type="url" autocomplete="off" placeholder="https://project.supabase.co" required>
-                  <label for="account-publishable-key">Supabase publishable key</label>
-                  <input id="account-publishable-key" autocomplete="off" spellcheck="false" maxlength="512" placeholder="sb_publishable_…" required>
-                  <label for="account-gateway">Orbit gateway URL</label>
-                  <input id="account-gateway" type="url" autocomplete="off" placeholder="https://service.example/v1" required>
-                </div>
-                <div id="account-credentials" class="settings-form">
-                  <label for="account-email">Email</label>
-                  <input id="account-email" type="email" autocomplete="email" maxlength="320" required>
-                  <label for="account-password">Password</label>
-                  <input id="account-password" type="password" autocomplete="current-password" maxlength="1024" required>
-                  <div class="settings-actions">
-                    <button class="settings-primary" type="submit">Sign in</button>
-                    <button id="account-signup" class="settings-secondary" type="button">Create account</button>
-                  </div>
-                  <p class="settings-footnote">New accounts may need to confirm their email before signing in.</p>
-                  <p id="account-consent" class="settings-footnote" hidden>By creating an account or signing in, you agree to the <a data-legal="/legal/terms" target="_blank" rel="noopener noreferrer">Terms of Service</a> and <a data-legal="/legal/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.</p>
-                </div>
-                <p id="account-legal" class="settings-footnote account-legal" hidden>
-                  <a data-legal="/legal/terms" target="_blank" rel="noopener noreferrer">Terms</a> ·
-                  <a data-legal="/legal/privacy" target="_blank" rel="noopener noreferrer">Privacy</a> ·
-                  <a data-legal="/legal/refunds" target="_blank" rel="noopener noreferrer">Refunds</a> ·
-                  <a data-legal="/legal/acceptable-use" target="_blank" rel="noopener noreferrer">Acceptable use</a>
-                </p>
-                <div id="account-signed-in-actions" class="settings-actions" hidden>
-                  <button id="account-billing" class="settings-secondary" type="button" disabled>Manage billing</button>
-                  <button id="account-sync-billing" class="settings-secondary" type="button" disabled>Refresh plan &amp; usage</button>
-                  <button id="account-refresh" class="settings-secondary" type="button" disabled>Refresh models</button>
-                  <button id="account-disconnect" class="settings-secondary" type="button" disabled>Sign out</button>
-                </div>
-              </form>
             </div>
           </section>
         </div>

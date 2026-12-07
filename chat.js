@@ -1743,8 +1743,8 @@ async function refreshSettings() {
       : 'GitHub is not connected.';
     document.getElementById('clear-github').disabled = !summary.githubConfigured;
     document.getElementById('account-status').textContent = summary.accountConfigured
-      ? 'Account session saved on this device · connection not verified'
-      : 'No Orbit account connected.';
+      ? (summary.managedService ? 'Signed in' : 'Account session saved on this device · connection not verified')
+      : (summary.managedService ? 'Not signed in yet' : 'No Orbit account connected.');
     document.getElementById('account-disconnect').disabled = !summary.accountConfigured;
     const serviceFields = document.getElementById('account-service-fields');
     serviceFields.hidden = Boolean(summary.managedService);
@@ -1946,7 +1946,7 @@ function renderAccountPlans() {
       button.className = card.current || card.disabled ? 'settings-secondary' : 'settings-primary';
       button.dataset.plan = card.id;
       button.disabled = card.disabled;
-      button.textContent = !accountView.configured ? 'Sign in to choose' : card.action;
+      button.textContent = !accountView.configured ? 'Sign in first' : card.action;
       item.append(button);
     }
     return item;
@@ -2366,8 +2366,8 @@ async function promptManagedSignIn() {
   if (!summary.managedService || summary.accountConfigured) return;
   setActiveView('settings');
   showSettingsNotice('Welcome to Orbit. Sign in or create an account to start chatting.');
-  document.getElementById('account-settings-title').scrollIntoView({block: 'start'});
-  document.getElementById('account-email').focus();
+  document.getElementById('settings-view').scrollTop = 0;
+  document.getElementById('account-email').focus({preventScroll: true});
 }
 
 initializeTheme();
