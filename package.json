@@ -27,7 +27,7 @@
     "opencode-windows-x64-baseline": "1.19.6"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "1.32.2",
+    "@modelcontextprotocol/sdk": "1.32.3",
     "@playwright/mcp": "0.0.86",
     "jsonc-parser": "^3.3.1",
     "tree-kill": "1.2.2",
